@@ -20,10 +20,10 @@ module.exports = async (req, res) => {
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
   const prompt =
-    `You are a medical device procurement expert. Map this product description to EU CPV codes and search keywords. ` +
+    `You are a medical and laboratory equipment procurement expert. Map this product description to EU CPV codes and search keywords. ` +
     `Product description: ${product_description}. ` +
     `Respond with ONLY valid JSON: { cpv_codes: [], keywords: [], category_summary: '' }. ` +
-    `Include 3-8 CPV codes starting with 33 and 5-12 specific keywords.`;
+    `Include 3-8 CPV codes starting with 33 (medical equipment) or 38 (laboratory and analytical equipment) and 5-12 specific keywords.`;
 
   try {
     const response = await client.messages.create({

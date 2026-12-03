@@ -4,6 +4,8 @@ import re
 import time
 import requests
 
+from exclusions import is_excluded
+
 BASE_URL = "https://www.contractsfinder.service.gov.uk/api/rest/2/search_notices/json"
 OUTPUT_CSV = "results/uk_medical_devices.csv"
 PAGE_SIZE = 100
@@ -19,10 +21,10 @@ CPV_CODES = [
     "33138000", "33140000", "33141000", "33141100", "33141200",
     "33141300", "33141400", "33141500", "33141600", "33141700",
     "33141800", "33141900", "33150000", "33151000", "33152000",
-    "33153000", "33154000", "33155000", "33156000", "33157000",
+    "33153000", "33154000", "33155000", "33156000",
     "33158000", "33159000", "33160000", "33161000", "33162000",
     "33163000", "33164000", "33165000", "33166000", "33167000",
-    "33168000", "33169000", "33170000", "33171000", "33172000",
+    "33168000", "33169000", "33170000",
     "33180000", "33181000", "33182000", "33183000", "33184000",
     "33185000", "33186000", "33190000", "33191000", "33192000",
     "33193000", "33194000", "33195000", "33196000", "33197000",
@@ -33,6 +35,10 @@ CPV_CODES = [
     "33730000", "33740000", "33750000", "33760000", "33770000",
     "33790000", "33900000", "33930000", "33940000", "33950000",
     "33960000", "33970000", "33980000", "33990000",
+    # Laboratory, optical and precision equipment
+    "38000000", "38300000", "38400000", "38430000", "38432000",
+    "38433000", "38434000", "38500000", "38510000", "38540000",
+    "38900000", "38950000",
     # Health services (clinical only — excludes broad social care codes)
     "85100000", "85110000", "85111000", "85111200", "85120000",
     "85130000", "85140000", "85150000", "85160000",
@@ -42,31 +48,29 @@ KEYWORDS = [
     "medical device",
     "surgical equipment",
     "patient monitoring",
-    "medical gas",
     "diagnostic imaging",
     "wound care",
     "infusion pump",
     "medical supplies",
     "hospital equipment",
     "theatre equipment",
-    # Gas systems, pipelines/outlets, suction & vacuum, gas delivery —
-    # these often show up as facilities/estates works rather than under a
-    # medical-device CPV code, so they need their own keyword passes.
-    "medical gas pipeline",
-    "medical gas system",
-    "gas pipeline installation",
-    "oxygen pipeline",
-    "vacuum pipeline",
-    "medical vacuum system",
-    "suction unit",
-    "surgical suction",
-    "gas outlet",
-    "gas terminal unit",
-    "bed head unit",
-    "pendant system",
-    "gas manifold",
-    "zone valve",
-    "gas delivery system",
+    # Laboratory and analytical equipment — university and research buyers
+    # often file these under non-medical codes, so they get keyword passes.
+    "laboratory equipment",
+    "analytical instrument",
+    "scientific equipment",
+    "spectrometer",
+    "chromatography",
+    "mass spectrometry",
+    "microscope",
+    "particle size",
+    "nmr",
+    "x-ray diffraction",
+    "potentiostat",
+    "centrifuge",
+    "biosafety cabinet",
+    "autoclave",
+    "ultrasound",
 ]
 
 NOISE_KEYWORDS = [
@@ -203,9 +207,13 @@ def is_relevant(record):
     if any(p.search(title_lower) for p in _NOISE_RE):
         return False
 
+    # Out-of-scope categories (medical gas, oxygen, suction, anaesthesia)
+    if is_excluded(record["title"], record.get("cpv_codes"), record.get("description")):
+        return False
+
     # Check each CPV code on the notice (space-separated field)
     for code in (record.get("cpv_codes") or "").split():
-        if code.startswith("33") or code in _ACCEPTED_CPV_SET:
+        if code.startswith(("33", "38")) or code in _ACCEPTED_CPV_SET:
             return True
 
     # Medical keyword in title (word-boundary matched)
@@ -272,7 +280,7 @@ def main():
     # Among non-noise records, categorise what kept them
     def _cpv_match(r):
         return any(
-            c.startswith("33") or c in _ACCEPTED_CPV_SET
+            c.startswith(("33", "38")) or c in _ACCEPTED_CPV_SET
             for c in (r.get("cpv_codes") or "").split()
         )
 
@@ -284,12 +292,17 @@ def main():
 
     records = cpv_kept + keyword_kept  # same logic as is_relevant, post noise-drop
 
+    # Out-of-scope categories (medical gas, oxygen, suction, anaesthesia)
+    scope_dropped = [r for r in records if is_excluded(r["title"], r.get("cpv_codes"), r.get("description"))]
+    records = [r for r in records if not is_excluded(r["title"], r.get("cpv_codes"), r.get("description"))]
+
     print(f"\n--- Filter summary ---")
     print(f"Total unique (before filter)        : {total_before}")
     print(f"Dropped — noise keyword in title    : {len(noise_dropped)}")
     print(f"Dropped — no accepted CPV & no kw   : {len(relevance_dropped)}")
     print(f"Kept — accepted CPV code            : {len(cpv_kept)}")
     print(f"Kept — medical keyword in title     : {len(keyword_kept)}")
+    print(f"Dropped — out-of-scope category     : {len(scope_dropped)}")
     print(f"Final count                         : {len(records)}")
 
     print("First 15 titles:")

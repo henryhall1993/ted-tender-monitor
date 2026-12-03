@@ -25,6 +25,8 @@ from datetime import date, timedelta
 
 import urllib3
 import requests
+
+from exclusions import is_excluded
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 API_BASE   = "https://api.publiccontractsscotland.gov.uk/v1/notices"
@@ -35,6 +37,11 @@ KEYWORDS = [
     "surgical equipment",
     "diagnostic imaging",
     "wound care",
+    "laboratory equipment",
+    "analytical instrument",
+    "scientific equipment",
+    "spectrometer",
+    "microscope",
 ]
 
 NOISE_KEYWORDS = [
@@ -164,7 +171,7 @@ def extract_notice(release):
 # ---------------------------------------------------------------------------
 
 def has_medical_cpv(record):
-    return any(c.startswith("33") for c in (record["cpv_codes"] or "").split())
+    return any(c.startswith(("33", "38")) for c in (record["cpv_codes"] or "").split())
 
 
 def has_keyword_in_title(record):
@@ -217,13 +224,16 @@ def main():
     log.info("Unique notices after dedup: %d", len(records))
 
     # --- Phase 1: CPV filter ---
+    # Drop out-of-scope categories (medical gas, oxygen, suction, anaesthesia)
+    records = [r for r in records if not is_excluded(r["title"], r.get("cpv_codes"), r.get("description"))]
+
     cpv_records = [r for r in records if has_medical_cpv(r) and not has_noise_in_title(r)]
-    log.info("After CPV 33* filter: %d", len(cpv_records))
+    log.info("After CPV 33*/38* filter: %d", len(cpv_records))
 
     # --- Phase 2: keyword fallback ---
     if cpv_records:
         final = cpv_records
-        strategy = "CPV 33*"
+        strategy = "CPV 33*/38*"
     else:
         log.warning("CPV filter returned nothing — falling back to keyword search")
         final = [r for r in records if has_keyword_in_title(r) and not has_noise_in_title(r)]
@@ -236,7 +246,7 @@ def main():
 
     print(f"\n--- Filter summary (strategy: {strategy}) ---")
     print(f"Total unique notices              : {len(records)}")
-    print(f"  with CPV 33*                   : {cpv_count}")
+    print(f"  with CPV 33*/38*               : {cpv_count}")
     print(f"  with medical keyword in title  : {keyword_count}")
     print(f"  with noise in title            : {noise_count}")
     print(f"Final kept                        : {len(final)}\n")

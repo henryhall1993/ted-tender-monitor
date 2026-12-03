@@ -10,28 +10,34 @@ PAGE_SIZE = 100
 SLEEP_BETWEEN_PAGES = 1
 OUTPUT_CSV = "results/ted_medical_devices.csv"
 
-# Specific CPV codes for medical gas systems, pipelines/outlets, suction &
-# vacuum, and gas delivery. These are queried as their OWN pass (see
-# GAS_SUCTION_PAGES below) because the broad "33100000 - Medical equipments"
-# query below is dominated by high-volume categories (implants, consumables,
-# diagnostics, etc.) — with only 3 pages / 300 records pulled per run, niche
-# gas/suction notices were getting crowded out and effectively never surfaced.
-GAS_SUCTION_CPV_CODES = [
-    "33157000",  # Gas-therapy and respiratory devices (parent)
-    "33157100",  # Oxygen breathing apparatus
-    "33157110",  # Oxygen masks
-    "33157200",  # Ventilation equipment / respiratory assistance
-    "33157300",  # Oxygen tents
-    "33157400",  # Medical breathing devices / ventilators
-    "33157500",  # Hyperbaric chambers
-    "33157700",  # Humidifiers for oxygen therapy
-    "33157800",  # Oxygen administration unit
-    "33157810",  # Oxygen therapy unit / installation
-    "33172000",  # Anaesthesia and resuscitation devices (parent)
-    "33172100",  # Anaesthesia devices
-    "33172200",  # Resuscitation devices
+from exclusions import is_excluded
+
+# Laboratory and analytical equipment CPV codes. Queried as their OWN pass
+# (see LAB_PAGES below) because the broad "33100000 - Medical equipments"
+# query is dominated by high-volume categories (implants, consumables,
+# diagnostics), so lab notices would otherwise be crowded out.
+LAB_CPV_CODES = [
+    "38000000",  # Laboratory, optical and precision equipments (parent)
+    "38300000",  # Measuring instruments
+    "38400000",  # Instruments for checking physical characteristics
+    "38410000",  # Metering instruments
+    "38420000",  # Instruments for measuring flow, level and pressure of liquids and gases
+    "38430000",  # Detection and analysis apparatus
+    "38432000",  # Analysis apparatus
+    "38433000",  # Spectrometers
+    "38433100",  # Mass spectrometer
+    "38433200",  # Emission-measuring equipment
+    "38433300",  # Spectrum analyser
+    "38434000",  # Analysers
+    "38436000",  # Shakers and accessories
+    "38500000",  # Checking and testing apparatus
+    "38510000",  # Microscopes
+    "38540000",  # Machines and apparatus for testing and measuring
+    "38900000",  # Miscellaneous evaluation or testing instruments
+    "38950000",  # Polymerase chain reaction (PCR) equipment
+    "38970000",  # Research, testing and scientific technical simulator
 ]
-GAS_SUCTION_PAGES = 5  # up to 500 targeted records per run
+LAB_PAGES = 5  # up to 500 targeted records per run
 
 REQUESTED_FIELDS = [
     "ND", "TI", "DT", "CY", "TVH", "TVL", "PC", "DD",
@@ -208,26 +214,29 @@ def main():
     log.info("=== Pass 1: broad medical equipment (CPV 33100000), 3 pages ===")
     broad_records = run_pass(session, "classification-cpv=33100000", 3, "broad")
 
-    # Pass 2: targeted gas-therapy / suction / anaesthesia sweep so these
-    # niche categories get dedicated page budget instead of being crowded
-    # out by higher-volume general medical device notices in Pass 1.
+    # Pass 2: targeted laboratory / analytical equipment sweep so these
+    # categories get dedicated page budget instead of being crowded out by
+    # higher-volume general medical device notices in Pass 1.
     # NOTE: using repeated "classification-cpv=X OR ..." rather than an IN(...)
     # clause — this OR/AND/= syntax is the form confirmed in TED's own expert
     # query examples; IN(...) support for this field was not confirmed, and a
     # malformed clause would silently return zero rather than erroring loudly.
-    gas_cpv_clause = "(" + " OR ".join(f"classification-cpv={c}" for c in GAS_SUCTION_CPV_CODES) + ")"
-    log.info("=== Pass 2: gas/suction/vacuum/anaesthesia CPV codes, %d pages ===", GAS_SUCTION_PAGES)
-    gas_records = run_pass(session, gas_cpv_clause, GAS_SUCTION_PAGES, "gas-suction")
+    lab_cpv_clause = "(" + " OR ".join(f"classification-cpv={c}" for c in LAB_CPV_CODES) + ")"
+    log.info("=== Pass 2: laboratory / analytical CPV codes, %d pages ===", LAB_PAGES)
+    lab_records = run_pass(session, lab_cpv_clause, LAB_PAGES, "lab")
 
     # Merge + de-duplicate by notice_id (a record can appear in both passes)
     combined = {}
-    for r in broad_records + gas_records:
+    for r in broad_records + lab_records:
         if r["notice_id"]:
             combined[r["notice_id"]] = r
-    all_records = list(combined.values())
+    unique = list(combined.values())
 
-    log.info("Broad pass: %d | Gas/suction pass: %d | Combined unique: %d",
-              len(broad_records), len(gas_records), len(all_records))
+    # Drop out-of-scope categories (medical gas, oxygen, suction, anaesthesia)
+    all_records = [r for r in unique if not is_excluded(r["title"], r["cpv_codes"], r["description"])]
+
+    log.info("Broad pass: %d | Lab pass: %d | Combined unique: %d | After scope filter: %d",
+              len(broad_records), len(lab_records), len(unique), len(all_records))
 
     if not all_records:
         log.warning("No records retrieved.")
