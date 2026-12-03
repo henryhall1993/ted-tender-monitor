@@ -8,7 +8,7 @@ layer: background on the buyer or project found on the open web, shown on the
 page with its sources and a clear "secondary source" label.
 
 Cost control:
-  * only core gas / suction / vacuum tenders that have not expired
+  * only core laboratory / analytical tenders that have not expired
   * results are cached by notice_id, so each tender is searched once
   * at most WEB_CONTEXT_MAX new tenders per run (default 60)
   * at most 2 web searches per tender
@@ -26,17 +26,17 @@ MODEL = "claude-sonnet-5-5"
 MAX_NEW = int(os.environ.get("WEB_CONTEXT_MAX", "60"))
 SLEEP_BETWEEN = 1.5
 
-# Keep in sync with CORE keywords in gas-vacuum-monitor.html
+# Core focus: laboratory and analytical instruments
 CORE_KEYWORDS = [
-    "oxygen", "gas therapy", "gas-therapy",
-    "medical air", "compressed air",
-    "vacuum", "suction", "aspirator",
-    "gas pipeline", "pipeline system", "gas outlet", "gas terminal", "terminal unit",
-    "bed head", "pendant", "ceiling supply", "manifold", "zone valve", "gas delivery",
-    "gas supply", "medical gas",
+    "laboratory", "laboratories", "analytical", "scientific equipment",
+    "spectromet", "spectroscop", "chromatograph", "mass spectrom",
+    "microscop", "particle size", "zeta potential", "light scattering",
+    "nmr", "x-ray diffraction", "xrd", "x-ray fluorescence", "xrf",
+    "potentiostat", "electrochem", "isotope", "analyser", "analyzer",
+    "centrifuge", "incubator", "biosafety", "fume hood", "autoclave",
 ]
 
-PROMPT = """You are helping a medical device trade desk. Below is an official public tender notice.
+PROMPT = """You are helping a medical and laboratory equipment trade desk. Below is an official public tender notice.
 Use web search (at most 2 searches) to find BACKGROUND on the buyer or the project that
 the notice itself does not give: for example a hospital construction or renovation project,
 funding, recent news, or earlier purchases of similar equipment.

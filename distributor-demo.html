@@ -429,6 +429,66 @@
     border-top: 1px solid var(--border); margin-top: 48px;
   }
   .page-footer a { color: var(--teal); text-decoration: none; }
+
+  /* ── Bid check tab ── */
+  .bc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .bc-grid { grid-template-columns: 1fr; } }
+  .bc-tender {
+    background: var(--white); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 20px; box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .bc-tender-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .bc-tender-title { font-size: 15px; font-weight: 600; }
+  .bc-tender-meta { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+  .bc-select { font-family: var(--sans); font-size: 13px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--white); }
+  .bc-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .bc-file { font-size: 11px; font-family: var(--mono); padding: 3px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); color: var(--text-2); }
+  .bc-run { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+  .bc-progress { font-size: 12px; color: var(--text-2); font-family: var(--mono); }
+  .bc-score {
+    background: var(--white); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 20px; box-shadow: var(--shadow); margin-bottom: 16px;
+    display: none; align-items: center; gap: 20px; flex-wrap: wrap;
+  }
+  .bc-score.show { display: flex; }
+  .bc-score-num { font-size: 32px; font-weight: 600; font-family: var(--mono); }
+  .bc-score-bar { flex: 1; min-width: 180px; height: 10px; background: var(--bg); border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+  .bc-score-fill { height: 100%; background: var(--amber); width: 0; transition: width .4s, background .4s; }
+  .bc-score-text { font-size: 13px; color: var(--text-2); }
+  .bc-section {
+    background: var(--white); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); margin-bottom: 14px; display: none; overflow: hidden;
+  }
+  .bc-section.show { display: block; }
+  .bc-sec-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg); }
+  .bc-sec-title { font-size: 13px; font-weight: 600; }
+  .bc-sec-sub { font-size: 11px; color: var(--text-3); }
+  .bc-sec-count { font-size: 11px; font-family: var(--mono); padding: 2px 8px; border-radius: 10px; }
+  .bc-item { display: grid; grid-template-columns: 22px minmax(0,1fr) auto; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--border); align-items: start; }
+  .bc-item:last-child { border-bottom: none; }
+  .bc-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; margin-top: 1px; }
+  .bc-pass .bc-icon { background: var(--green-lt); color: var(--green); }
+  .bc-gap .bc-icon { background: var(--red-lt); color: var(--red); }
+  .bc-warn .bc-icon { background: var(--amber-lt); color: var(--amber); }
+  .bc-req { font-size: 13px; font-weight: 500; }
+  .bc-found { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .bc-fix { font-size: 12px; margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: var(--red-lt); color: #991b1b; }
+  .bc-warn .bc-fix { background: var(--amber-lt); color: #92400e; }
+  .bc-pass .bc-fix { display: none; }
+  .bc-src { font-size: 11px; color: var(--text-3); font-family: var(--mono); margin-top: 4px; }
+  .bc-mark { font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--white); cursor: pointer; white-space: nowrap; }
+  .bc-mark:hover { background: var(--bg); }
+  .bc-pass .bc-mark { display: none; }
+  .bc-side { position: sticky; top: 68px; }
+  .bc-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px; }
+  .bc-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .bc-card p { font-size: 12px; color: var(--text-2); }
+  .bc-stat { margin-top: 10px; }
+  .bc-stat-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+  .bc-stat-bar { height: 6px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .bc-stat-fill { height: 100%; background: var(--teal); }
+  .bc-note { font-size: 11px; color: var(--text-3); margin-top: 10px; line-height: 1.45; }
+  .bc-empty { font-size: 13px; color: var(--text-2); padding: 28px; text-align: center; background: var(--white); border: 1px dashed var(--border); border-radius: var(--radius); }
 </style>
 </head>
 <body>
@@ -444,7 +504,7 @@
 <div class="demo-banner">
   <div class="demo-banner-left">
     <h2>Distributor dashboard — interactive demo</h2>
-    <p>This is what a subscribed European medical device distributor sees every Monday morning — matched tenders in their territory and manufacturers actively seeking their market.</p>
+    <p>This is what a subscribed European laboratory equipment distributor sees every Monday morning — matched tenders in their territory and manufacturers actively seeking their market.</p>
   </div>
   <div class="demo-banner-right">
     <a href="#" class="btn-white">Request early access</a>
@@ -456,10 +516,10 @@
 
   <div class="account-header">
     <div class="account-header-left">
-      <div class="account-avatar">DG</div>
+      <div class="account-avatar">CL</div>
       <div>
-        <div class="account-name">DACH Medical Gas &amp; Suction Distributor</div>
-        <div class="account-sub">Distributor account &nbsp;·&nbsp; Germany &nbsp;·&nbsp; Covering Germany, Austria &amp; Switzerland &nbsp;·&nbsp; Medical gas systems, suction &amp; ICU equipment</div>
+        <div class="account-name">Central European Lab Instruments Distributor</div>
+        <div class="account-sub">Distributor account &nbsp;·&nbsp; Czech Republic &nbsp;·&nbsp; Covering Czech Republic, Poland &amp; Slovakia &nbsp;·&nbsp; Analytical &amp; materials-characterisation instruments</div>
       </div>
     </div>
     <div class="account-header-right">
@@ -472,6 +532,7 @@
     <button class="nav-tab active" onclick="showTab('overview')">Overview</button>
     <button class="nav-tab" onclick="showTab('tenders')">My tenders <span class="tab-count">18</span></button>
     <button class="nav-tab" onclick="showTab('manufacturers')">Find manufacturers <span class="tab-count">4</span></button>
+    <button class="nav-tab" onclick="showTab('bidcheck')">Bid check <span class="tab-count" id="bc-tab-count">8</span></button>
     <button class="nav-tab" onclick="showTab('account')">My profile</button>
   </div>
 
@@ -492,7 +553,7 @@
       <div class="metric-card">
         <div class="metric-label">Manufacturer matches</div>
         <div class="metric-value">4</div>
-        <div class="metric-sub">Seeking DACH distribution</div>
+        <div class="metric-sub">Seeking CEE distribution</div>
       </div>
       <div class="metric-card">
         <div class="metric-label">Introduction requests</div>
@@ -506,15 +567,15 @@
       <div class="intro-header">
         <div class="intro-avatar">US</div>
         <div>
-          <div class="intro-title">Introduction request from US Medical Gas &amp; Suction Manufacturer</div>
-          <div class="intro-sub">United States &nbsp;·&nbsp; Medical gas systems, suction &amp; vacuum solutions &nbsp;·&nbsp; Received 9 Jun 2026</div>
+          <div class="intro-title">Introduction request from US Particle Characterisation Manufacturer</div>
+          <div class="intro-sub">United States &nbsp;·&nbsp; Particle size &amp; zeta potential analysers &nbsp;·&nbsp; Received 9 Jun 2026</div>
         </div>
       </div>
       <div class="intro-message">
-        "We are a US-based manufacturer of medical gas and suction solutions — suction regulators, flowmeters, oxygen blenders, portable suction units, medical air compressors, and vacuum pumps. We currently have no distribution in the DACH region and have identified three active tenders in your territory that match our product range exactly. All products are CE marked and MDR compliant. We would welcome the opportunity to discuss an exclusive distribution partnership."
+        "We are a US manufacturer of particle size and zeta potential analysers used in nanomaterials, pharmaceutical and battery research. We have no distributor in the Czech Republic or Slovakia, and we have identified two active tenders in your territory that our instruments fit. Our instruments are CE marked and we can issue tender-specific authorisation letters. We would welcome a discussion about an exclusive distribution partnership."
       </div>
       <div class="intro-tenders">
-        <strong>3 shared active tenders in your territory:</strong> Switzerland operating theatre ceiling supply units &nbsp;·&nbsp; Germany anaesthesia workstations &nbsp;·&nbsp; Austria neonatal ICU equipment
+        <strong>2 shared active tenders in your territory:</strong> Czech Republic particle size &amp; zeta analyser &nbsp;·&nbsp; Slovakia nanomaterials lab equipment
       </div>
       <div class="intro-actions">
         <button class="btn btn-success">Accept introduction ↗</button>
@@ -534,15 +595,32 @@
         </div>
 
         <div class="mini-tender urgent">
-          <div class="mt-title">Germany — Anaesthesia and resuscitation devices</div>
+          <div class="mt-title">Czech Republic — Particle size &amp; zeta potential analyser</div>
           <div class="mt-meta">
-            <span>🏥 Klinikum Frankfurt</span>
-            <span class="urgent-text">⚠ Closes in 18 days</span>
-            <span>💶 €1.2M</span>
+            <span>🏛 Czech technical university</span>
+            <span class="urgent-text">⚠ Closes in 9 days</span>
+            <span>💶 €95K</span>
           </div>
           <div class="kw-row">
-            <span class="kw">anaesthesia</span>
-            <span class="kw">gas delivery</span>
+            <span class="kw">dynamic light scattering</span>
+            <span class="kw">zeta potential</span>
+          </div>
+          <div class="mt-actions">
+            <button class="btn btn-primary" onclick="showTab('bidcheck')">Check my bid</button>
+            <button class="btn">Bid strategy</button>
+          </div>
+        </div>
+
+        <div class="mini-tender">
+          <div class="mt-title">Poland — Benchtop NMR spectrometers for teaching labs</div>
+          <div class="mt-meta">
+            <span>🏛 Polish university, chemistry faculty</span>
+            <span>📅 Closes in 26 days</span>
+          </div>
+          <div class="kw-row">
+            <span class="kw">benchtop NMR</span>
+            <span class="kw">60 MHz</span>
+            <span class="kw">teaching</span>
           </div>
           <div class="mt-actions">
             <button class="btn btn-primary">View tender</button>
@@ -551,31 +629,15 @@
         </div>
 
         <div class="mini-tender">
-          <div class="mt-title">Switzerland — Operating-theatre ceiling supply units</div>
+          <div class="mt-title">Slovakia — Electrochemical workstation for battery research</div>
           <div class="mt-meta">
-            <span>🏥 Kantonsspital Aarau</span>
-            <span>📅 1 Feb 2026</span>
+            <span>🏛 Slovak research institute</span>
+            <span>📅 Closes in 34 days</span>
           </div>
           <div class="kw-row">
-            <span class="kw">medical gas outlets</span>
-            <span class="kw">suction connections</span>
-          </div>
-          <div class="mt-actions">
-            <button class="btn btn-primary">View tender</button>
-            <button class="btn">Bid strategy</button>
-          </div>
-        </div>
-
-        <div class="mini-tender">
-          <div class="mt-title">Austria — Neonatal ICU equipment</div>
-          <div class="mt-meta">
-            <span>🏥 Medizinische Universität Wien</span>
-            <span>📅 22 Jan 2026</span>
-          </div>
-          <div class="kw-row">
-            <span class="kw">suction</span>
-            <span class="kw">ventilation</span>
-            <span class="kw">neonatal</span>
+            <span class="kw">potentiostat</span>
+            <span class="kw">impedance</span>
+            <span class="kw">battery</span>
           </div>
           <div class="mt-actions">
             <button class="btn btn-primary">View tender</button>
@@ -594,16 +656,15 @@
           <div class="mm-top">
             <div class="mm-avatar av-orange">US</div>
             <div>
-              <div class="mm-name">US Medical Gas &amp; Suction Manufacturer</div>
+              <div class="mm-name">US Particle Characterisation Manufacturer</div>
               <div class="mm-sub">United States &nbsp;·&nbsp; Introduction pending</div>
             </div>
             <div class="mm-score">94%</div>
           </div>
           <div class="mm-tags">
-            <span class="tag t-cat">Medical gas</span>
-            <span class="tag t-cat">Suction &amp; vacuum</span>
+            <span class="tag t-cat">Particle sizing</span>
+            <span class="tag t-cat">Zeta potential</span>
             <span class="tag t-reg">CE marked</span>
-            <span class="tag t-reg">MDR compliant</span>
             <span class="tag t-pending">Introduction pending</span>
           </div>
           <div class="mm-actions">
@@ -616,14 +677,14 @@
           <div class="mm-top">
             <div class="mm-avatar av-green">US</div>
             <div>
-              <div class="mm-name">US Flowmeter &amp; Gas Regulator Manufacturer</div>
-              <div class="mm-sub">United States &nbsp;·&nbsp; Seeking DACH distributor</div>
+              <div class="mm-name">US Benchtop NMR Manufacturer</div>
+              <div class="mm-sub">United States &nbsp;·&nbsp; Seeking CEE distributor</div>
             </div>
             <div class="mm-score">78%</div>
           </div>
           <div class="mm-tags">
-            <span class="tag t-cat">Flowmeters</span>
-            <span class="tag t-cat">Gas regulators</span>
+            <span class="tag t-cat">Benchtop NMR</span>
+            <span class="tag t-cat">Teaching labs</span>
             <span class="tag t-reg">CE marked</span>
           </div>
           <div class="mm-actions">
@@ -641,24 +702,24 @@
 
     <div class="metrics">
       <div class="metric-card">
-        <div class="metric-label">Germany</div>
+        <div class="metric-label">Czech Republic</div>
         <div class="metric-value">8</div>
         <div class="metric-sub">active tenders</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Austria</div>
-        <div class="metric-value">5</div>
+        <div class="metric-label">Poland</div>
+        <div class="metric-value">7</div>
         <div class="metric-sub">active tenders</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Switzerland</div>
-        <div class="metric-value">5</div>
+        <div class="metric-label">Slovakia</div>
+        <div class="metric-value">3</div>
         <div class="metric-sub">active tenders</div>
       </div>
       <div class="metric-card">
         <div class="metric-label">Total value (disclosed)</div>
-        <div class="metric-value">€28M</div>
-        <div class="metric-sub">Across all DACH tenders</div>
+        <div class="metric-value">€6.4M</div>
+        <div class="metric-sub">Across all tenders in your territory</div>
       </div>
     </div>
 
@@ -669,9 +730,9 @@
     <div class="filter-bar">
       <select>
         <option>All countries</option>
-        <option>Germany</option>
-        <option>Austria</option>
-        <option>Switzerland</option>
+        <option>Czech Republic</option>
+        <option>Poland</option>
+        <option>Slovakia</option>
       </select>
       <select>
         <option>All relevance</option>
@@ -695,28 +756,27 @@
 
     <div class="tender-card urgent">
       <div class="tc-top">
-        <div class="tc-title">Germany — Anaesthesia and resuscitation devices</div>
+        <div class="tc-title">Czech Republic — Particle size &amp; zeta potential analyser</div>
         <div class="badge-row">
-          <span class="badge b-urgent">Closes in 18 days</span>
+          <span class="badge b-urgent">Closes in 9 days</span>
           <span class="badge b-eu">EU</span>
           <span class="badge b-high">3★ high match</span>
         </div>
       </div>
       <div class="tc-meta">
-        <span class="meta-item">🏥 Klinikum Frankfurt</span>
-        <span class="meta-item">📍 Germany</span>
-        <span class="meta-item meta-urgent">📅 Deadline: 27 Jun 2026</span>
-        <span class="meta-item">💶 €1.2M estimated</span>
+        <span class="meta-item">🏛 Czech technical university</span>
+        <span class="meta-item">📍 Czech Republic</span>
+        <span class="meta-item meta-urgent">📅 Deadline: 18 Jun 2026</span>
+        <span class="meta-item">💶 €95K estimated</span>
       </div>
       <div class="kw-row">
-        <span class="kw">anaesthesia</span>
-        <span class="kw">gas delivery systems</span>
-        <span class="kw">resuscitation</span>
-        <span class="kw">ICU</span>
+        <span class="kw">dynamic light scattering</span>
+        <span class="kw">zeta potential</span>
+        <span class="kw">nanoparticles</span>
       </div>
-      <div class="tc-summary">Frankfurt University Hospital procuring anaesthesia workstations with integrated gas delivery systems for ICU expansion — 8 units across 2 lots. Direct match to your medical gas distribution capability.</div>
+      <div class="tc-summary">Materials research centre buying a dynamic light scattering analyser with zeta potential for nanoparticle work. Three of the last four similar tenders at this buyer drew a single bid. A fit for a particle-characterisation line you don't carry yet.</div>
       <div class="tc-actions">
-        <a class="btn btn-primary" href="https://ted.europa.eu" target="_blank">View tender ↗</a>
+        <button class="btn btn-primary" onclick="showTab('bidcheck')">Check my bid</button>
         <button class="btn">Bid strategy</button>
         <button class="btn">Find manufacturer</button>
       </div>
@@ -724,7 +784,7 @@
 
     <div class="tender-card">
       <div class="tc-top">
-        <div class="tc-title">Switzerland — Operating-theatre ceiling supply units</div>
+        <div class="tc-title">Poland — Benchtop NMR spectrometers for teaching labs</div>
         <div class="badge-row">
           <span class="badge b-new">New this week</span>
           <span class="badge b-eu">EU</span>
@@ -732,16 +792,18 @@
         </div>
       </div>
       <div class="tc-meta">
-        <span class="meta-item">🏥 Kantonsspital Aarau</span>
-        <span class="meta-item">📍 Switzerland</span>
-        <span class="meta-item">📅 Deadline: 1 Feb 2026</span>
+        <span class="meta-item">🏛 Polish university, chemistry faculty</span>
+        <span class="meta-item">📍 Poland</span>
+        <span class="meta-item">📅 Deadline: 5 Jul 2026</span>
+        <span class="meta-item">💶 €180K estimated</span>
       </div>
       <div class="kw-row">
-        <span class="kw">medical gas outlets</span>
-        <span class="kw">suction connections</span>
-        <span class="kw">ceiling supply units</span>
+        <span class="kw">benchtop NMR</span>
+        <span class="kw">60 MHz</span>
+        <span class="kw">cryogen-free</span>
+        <span class="kw">teaching</span>
       </div>
-      <div class="tc-summary">Kantonsspital Aarau replacing operating theatre ceiling supply units including medical gas outlets and suction connections — 4 operating rooms. Aligns with your infrastructure distribution capability.</div>
+      <div class="tc-summary">Two cryogen-free benchtop NMR spectrometers for undergraduate teaching labs, with autosampler and training. Fits your spectroscopy portfolio if paired with a benchtop NMR maker.</div>
       <div class="tc-actions">
         <a class="btn btn-primary" href="https://ted.europa.eu" target="_blank">View tender ↗</a>
         <button class="btn">Bid strategy</button>
@@ -751,7 +813,7 @@
 
     <div class="tender-card">
       <div class="tc-top">
-        <div class="tc-title">Austria — Neonatal ICU equipment with suction and ventilation</div>
+        <div class="tc-title">Slovakia — Electrochemical workstation for battery research</div>
         <div class="badge-row">
           <span class="badge b-new">New this week</span>
           <span class="badge b-eu">EU</span>
@@ -759,17 +821,17 @@
         </div>
       </div>
       <div class="tc-meta">
-        <span class="meta-item">🏥 Medizinische Universität Wien</span>
-        <span class="meta-item">📍 Austria</span>
-        <span class="meta-item">📅 Deadline: 22 Jan 2026</span>
+        <span class="meta-item">🏛 Slovak research institute</span>
+        <span class="meta-item">📍 Slovakia</span>
+        <span class="meta-item">📅 Deadline: 13 Jul 2026</span>
       </div>
       <div class="kw-row">
-        <span class="kw">suction</span>
-        <span class="kw">ventilation connections</span>
-        <span class="kw">neonatal</span>
-        <span class="kw">ICU</span>
+        <span class="kw">potentiostat</span>
+        <span class="kw">impedance spectroscopy</span>
+        <span class="kw">rotating electrode</span>
+        <span class="kw">battery</span>
       </div>
-      <div class="tc-summary">Medical University of Vienna procuring neonatal incubators with integrated suction and ventilation connections for neonatal ICU expansion. Suction infrastructure component is a strong fit.</div>
+      <div class="tc-summary">Multi-channel potentiostat with impedance spectroscopy and a rotating disk electrode for battery materials research. Electrochemistry is a gap in your current brand list.</div>
       <div class="tc-actions">
         <a class="btn btn-primary" href="https://ted.europa.eu" target="_blank">View tender ↗</a>
         <button class="btn">Bid strategy</button>
@@ -779,25 +841,24 @@
 
     <div class="tender-card">
       <div class="tc-top">
-        <div class="tc-title">Germany — Medical gas pipeline infrastructure</div>
+        <div class="tc-title">Poland — Atmospheric CO₂/CH₄ and isotope analyser</div>
         <div class="badge-row">
           <span class="badge b-eu">EU</span>
           <span class="badge b-high">3★ high match</span>
         </div>
       </div>
       <div class="tc-meta">
-        <span class="meta-item">🏥 Universitätsklinikum Hamburg-Eppendorf</span>
-        <span class="meta-item">📍 Germany</span>
-        <span class="meta-item">📅 Deadline: 15 Feb 2026</span>
-        <span class="meta-item">💶 €850K estimated</span>
+        <span class="meta-item">🏛 Polish climate research station</span>
+        <span class="meta-item">📍 Poland</span>
+        <span class="meta-item">📅 Deadline: 20 Jul 2026</span>
+        <span class="meta-item">💶 €140K estimated</span>
       </div>
       <div class="kw-row">
-        <span class="kw">medical gas pipeline</span>
-        <span class="kw">manifolds</span>
-        <span class="kw">pipeline accessories</span>
-        <span class="kw">vacuum pumps</span>
+        <span class="kw">cavity ring-down</span>
+        <span class="kw">isotope ratio</span>
+        <span class="kw">greenhouse monitoring</span>
       </div>
-      <div class="tc-summary">Hamburg University Hospital procuring medical gas pipeline components including manifolds, pipeline accessories, and vacuum pumps for a new hospital wing. Core infrastructure product match.</div>
+      <div class="tc-summary">Field analyser for continuous atmospheric CO₂ and CH₄ concentration and isotope measurement at a climate monitoring station. Few distributors in the region carry this instrument class.</div>
       <div class="tc-actions">
         <a class="btn btn-primary" href="https://ted.europa.eu" target="_blank">View tender ↗</a>
         <button class="btn">Bid strategy</button>
@@ -805,13 +866,13 @@
       </div>
     </div>
 
-  </div>
+    </div>
 
   <!-- ── MANUFACTURERS TAB ── -->
   <div id="tab-manufacturers" class="view">
 
     <div class="banner banner-blue">
-      ✦ 4 US manufacturers are actively seeking DACH distribution in your product categories — 1 introduction already pending your response
+      ✦ 4 US manufacturers are actively seeking distribution in your territory and product categories — 1 introduction already pending your response
     </div>
 
     <!-- Manufacturer 1 — pending -->
@@ -819,8 +880,8 @@
       <div class="mc-top">
         <div class="mc-avatar av-orange">US</div>
         <div>
-          <div class="mc-name">US Medical Gas &amp; Suction Manufacturer</div>
-          <div class="mc-sub">United States &nbsp;·&nbsp; ~200 staff &nbsp;·&nbsp; Est. over 100 years ago</div>
+          <div class="mc-name">US Particle Characterisation Manufacturer</div>
+          <div class="mc-sub">United States &nbsp;·&nbsp; ~60 staff &nbsp;·&nbsp; Est. over 30 years ago</div>
         </div>
         <div class="mc-score">
           <div class="mc-pct">94%</div>
@@ -828,23 +889,20 @@
         </div>
       </div>
       <div class="tag-row">
-        <span class="tag t-cat">Medical gas systems</span>
-        <span class="tag t-cat">Suction &amp; vacuum</span>
-        <span class="tag t-cat">Flowmeters</span>
-        <span class="tag t-cat">Oxygen blenders</span>
-        <span class="tag t-cat">Air compressors</span>
+        <span class="tag t-cat">Particle sizing (DLS)</span>
+        <span class="tag t-cat">Zeta potential</span>
+        <span class="tag t-cat">Molecular weight</span>
         <span class="tag t-reg">CE marked</span>
-        <span class="tag t-reg">MDR compliant</span>
-        <span class="tag t-revenue">Sub $100M revenue</span>
-        <span class="tag t-excl">Seeks exclusive DACH</span>
+        <span class="tag t-revenue">Sub $50M revenue</span>
+        <span class="tag t-excl">Seeks exclusive CZ/SK</span>
       </div>
       <div class="mc-reasons">
-        <div class="mc-reason"><span class="reason-ok">✓</span> Exact product category match — no conflicts with your existing portfolio</div>
-        <div class="mc-reason"><span class="reason-ok">✓</span> Already CE marked and MDR compliant — no regulatory work required on your end</div>
-        <div class="mc-reason"><span class="reason-ok">✓</span> 3 live tenders in your territory matching their exact products right now</div>
-        <div class="mc-reason"><span class="reason-ok">✓</span> Seeking exclusive DACH partnership — long-term revenue potential</div>
+        <div class="mc-reason"><span class="reason-ok">✓</span> No particle-sizing brand in your current portfolio, so no conflict</div>
+        <div class="mc-reason"><span class="reason-ok">✓</span> Can issue tender-specific manufacturer authorisations</div>
+        <div class="mc-reason"><span class="reason-ok">✓</span> 2 live tenders in your territory that fit their instruments right now</div>
+        <div class="mc-reason"><span class="reason-ok">✓</span> Seeking an exclusive partnership: long-term revenue potential</div>
       </div>
-      <div class="mc-tenders"><strong>3 shared active tenders in your territory:</strong> Germany anaesthesia workstations · Switzerland operating theatre supply units · Austria neonatal ICU</div>
+      <div class="mc-tenders"><strong>2 shared active tenders in your territory:</strong> Czech Republic particle size &amp; zeta analyser · Slovakia nanomaterials lab equipment</div>
       <div class="mc-actions">
         <button class="btn btn-success">Accept introduction ↗</button>
         <button class="btn">Negotiate terms</button>
@@ -858,8 +916,8 @@
       <div class="mc-top">
         <div class="mc-avatar av-green">US</div>
         <div>
-          <div class="mc-name">US Flowmeter &amp; Gas Regulator Manufacturer</div>
-          <div class="mc-sub">Pennsylvania, United States &nbsp;·&nbsp; ~80 staff</div>
+          <div class="mc-name">US Benchtop NMR Manufacturer</div>
+          <div class="mc-sub">United States &nbsp;·&nbsp; ~30 staff</div>
         </div>
         <div class="mc-score">
           <div class="mc-pct">78%</div>
@@ -867,19 +925,19 @@
         </div>
       </div>
       <div class="tag-row">
-        <span class="tag t-cat">Flowmeters</span>
-        <span class="tag t-cat">Gas regulators</span>
-        <span class="tag t-cat">Oxygen therapy</span>
+        <span class="tag t-cat">Benchtop NMR</span>
+        <span class="tag t-cat">Teaching labs</span>
+        <span class="tag t-cat">Cryogen-free</span>
         <span class="tag t-reg">CE marked</span>
-        <span class="tag t-revenue">Sub $50M revenue</span>
+        <span class="tag t-revenue">Sub $25M revenue</span>
         <span class="tag t-excl">Open to non-exclusive</span>
       </div>
       <div class="mc-reasons">
-        <div class="mc-reason"><span class="reason-ok">✓</span> Strong match — flowmeters and regulators complement your existing portfolio</div>
-        <div class="mc-reason"><span class="reason-ok">✓</span> No existing DACH distribution — open territory</div>
-        <div class="mc-reason"><span class="reason-warn">⚠</span> Narrower product range — assess whether standalone or alongside another partner</div>
+        <div class="mc-reason"><span class="reason-ok">✓</span> Complements your spectroscopy portfolio</div>
+        <div class="mc-reason"><span class="reason-ok">✓</span> No existing distribution in Czech Republic or Poland: open territory</div>
+        <div class="mc-reason"><span class="reason-warn">⚠</span> Check your current brands for a competing benchtop NMR line before requesting</div>
       </div>
-      <div class="mc-tenders"><strong>2 shared tenders</strong> in your territory — Germany gas pipeline infrastructure · Austria hospital ward upgrade</div>
+      <div class="mc-tenders"><strong>1 shared tender</strong> in your territory — Poland benchtop NMR for teaching labs</div>
       <div class="mc-actions">
         <button class="btn btn-primary">Request introduction ↗</button>
         <button class="btn">View profile</button>
@@ -892,8 +950,8 @@
       <div class="mc-top">
         <div class="mc-avatar av-blue">US</div>
         <div>
-          <div class="mc-name">US Portable Suction &amp; Respiratory Device Manufacturer</div>
-          <div class="mc-sub">Missouri, United States &nbsp;·&nbsp; ~150 staff</div>
+          <div class="mc-name">US Laser Diffraction Analyser Manufacturer</div>
+          <div class="mc-sub">United States &nbsp;·&nbsp; ~120 staff</div>
         </div>
         <div class="mc-score">
           <div class="mc-pct">71%</div>
@@ -901,16 +959,15 @@
         </div>
       </div>
       <div class="tag-row">
-        <span class="tag t-cat">Portable suction units</span>
-        <span class="tag t-cat">Respiratory therapy</span>
-        <span class="tag t-cat">Suction regulators</span>
+        <span class="tag t-cat">Laser diffraction</span>
+        <span class="tag t-cat">Particle sizing</span>
         <span class="tag t-reg">CE marked</span>
         <span class="tag t-revenue">Sub $100M revenue</span>
       </div>
       <div class="mc-reasons">
-        <div class="mc-reason"><span class="reason-ok">✓</span> Suction and respiratory — direct category match</div>
-        <div class="mc-reason"><span class="reason-ok">✓</span> Portable suction complements your fixed infrastructure offering</div>
-        <div class="mc-reason"><span class="reason-warn">⚠</span> Overlaps with pending introduction in suction category — resolve first</div>
+        <div class="mc-reason"><span class="reason-ok">✓</span> Particle sizing: direct category match</div>
+        <div class="mc-reason"><span class="reason-ok">✓</span> Larger size range complements dynamic light scattering</div>
+        <div class="mc-reason"><span class="reason-warn">⚠</span> Overlaps with pending introduction in particle sizing — resolve first</div>
       </div>
       <div class="mc-tenders"><strong>2 shared tenders</strong> in your territory</div>
       <div class="mc-actions">
@@ -924,8 +981,8 @@
       <div class="mc-top">
         <div class="mc-avatar av-orange">US</div>
         <div>
-          <div class="mc-name">US Medical Air Compressor Manufacturer</div>
-          <div class="mc-sub">Ohio, United States &nbsp;·&nbsp; ~60 staff</div>
+          <div class="mc-name">US Electrochemistry Instrument Manufacturer</div>
+          <div class="mc-sub">United States &nbsp;·&nbsp; ~50 staff</div>
         </div>
         <div class="mc-score">
           <div class="mc-pct">65%</div>
@@ -933,21 +990,105 @@
         </div>
       </div>
       <div class="tag-row">
-        <span class="tag t-cat">Medical air compressors</span>
-        <span class="tag t-cat">Vacuum pumps</span>
-        <span class="tag t-cat">Hospital infrastructure</span>
+        <span class="tag t-cat">Potentiostats</span>
+        <span class="tag t-cat">Rotating electrodes</span>
+        <span class="tag t-cat">Battery research</span>
         <span class="tag t-reg">CE marked</span>
-        <span class="tag t-revenue">Sub $50M revenue</span>
+        <span class="tag t-revenue">Sub $25M revenue</span>
       </div>
       <div class="mc-reasons">
-        <div class="mc-reason"><span class="reason-ok">✓</span> Infrastructure segment — compressors and vacuum pumps fit your portfolio</div>
-        <div class="mc-reason"><span class="reason-warn">⚠</span> Niche range — best as a supplementary partner rather than primary</div>
+        <div class="mc-reason"><span class="reason-ok">✓</span> Electrochemistry is a gap in your brand list</div>
+        <div class="mc-reason"><span class="reason-warn">⚠</span> Currently served by a single regional representative: confirm territory terms</div>
       </div>
-      <div class="mc-tenders"><strong>1 shared tender</strong> — Germany medical gas pipeline infrastructure</div>
+      <div class="mc-tenders"><strong>1 shared tender</strong> — Slovakia electrochemical workstation</div>
       <div class="mc-actions">
         <button class="btn btn-primary">Request introduction ↗</button>
         <button class="btn">View profile</button>
         <span class="fee-note">€250 from you if accepted</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── BID CHECK TAB ── -->
+  <div id="tab-bidcheck" class="view">
+
+    <div class="bc-grid">
+      <div>
+        <div class="bc-tender">
+          <div class="bc-tender-top">
+            <div>
+              <div class="bc-tender-title" id="bc-title">Czech university — particle size &amp; zeta potential analyser</div>
+              <div class="bc-tender-meta" id="bc-meta">Open procedure &nbsp;·&nbsp; Estimated value €95,000 &nbsp;·&nbsp; Closes in 9 days &nbsp;·&nbsp; Award: lowest price among compliant bids</div>
+            </div>
+            <select class="bc-select" id="bc-pick" onchange="bcReset()">
+              <option value="dls">Particle size &amp; zeta analyser (CZ)</option>
+              <option value="us" disabled>Portable ultrasound, 6 units (PL) — demo locked</option>
+              <option value="ac" disabled>Benchtop autoclaves, 12 units (RO) — demo locked</option>
+            </select>
+          </div>
+          <div class="bc-files">
+            <span class="bc-file">📄 Tender documentation.pdf</span>
+            <span class="bc-file">📄 Technical specification.pdf</span>
+            <span class="bc-file">📄 Draft contract.pdf</span>
+            <span class="bc-file">📎 Your draft offer.pdf</span>
+            <span class="bc-file">📎 Manufacturer letter.pdf</span>
+            <span class="bc-file">📎 Company certificates (4)</span>
+          </div>
+          <div class="bc-run">
+            <button class="btn btn-primary" id="bc-btn" onclick="bcRun()">Run bid check</button>
+            <span class="bc-progress" id="bc-progress">AI reads the tender documents and your draft bid, then checks every requirement before you submit.</span>
+          </div>
+        </div>
+
+        <div class="bc-score" id="bc-score">
+          <div class="bc-score-num" id="bc-score-num">0%</div>
+          <div style="flex:1;min-width:200px">
+            <div class="bc-score-bar"><div class="bc-score-fill" id="bc-score-fill"></div></div>
+            <div class="bc-score-text" id="bc-score-text" style="margin-top:6px"></div>
+          </div>
+          <button class="btn" onclick="alert('In the live product this exports a fix list with each requirement, where it appears in the tender, and what to change.')">Download fix list</button>
+        </div>
+
+        <div id="bc-results"></div>
+        <div class="bc-empty" id="bc-empty">Run the check to see which requirements your draft bid meets, which are missing, and what to fix before the deadline.</div>
+      </div>
+
+      <div class="bc-side">
+        <div class="bc-card">
+          <h4>Why bids get rejected</h4>
+          <p>About half of losing bids in public equipment tenders are thrown out before prices are compared.</p>
+          <div class="bc-stat">
+            <div class="bc-stat-row"><span>Doesn't match the specification</span><span>30%</span></div>
+            <div class="bc-stat-bar"><div class="bc-stat-fill" style="width:30%"></div></div>
+          </div>
+          <div class="bc-stat">
+            <div class="bc-stat-row"><span>Tax, social security, registration</span><span>27%</span></div>
+            <div class="bc-stat-bar"><div class="bc-stat-fill" style="width:27%"></div></div>
+          </div>
+          <div class="bc-stat">
+            <div class="bc-stat-row"><span>Forms, signatures, power of attorney</span><span>12%</span></div>
+            <div class="bc-stat-bar"><div class="bc-stat-fill" style="width:12%"></div></div>
+          </div>
+          <div class="bc-stat">
+            <div class="bc-stat-row"><span>No proof of similar experience</span><span>10%</span></div>
+            <div class="bc-stat-bar"><div class="bc-stat-fill" style="width:10%"></div></div>
+          </div>
+          <div class="bc-stat">
+            <div class="bc-stat-row"><span>Bid security wrong or missing</span><span>9%</span></div>
+            <div class="bc-stat-bar"><div class="bc-stat-fill" style="width:9%"></div></div>
+          </div>
+          <div class="bc-stat">
+            <div class="bc-stat-row"><span>Manufacturer's authorisation</span><span>4%</span></div>
+            <div class="bc-stat-bar"><div class="bc-stat-fill" style="width:4%"></div></div>
+          </div>
+          <div class="bc-note">Share of bids eliminated before price comparison, by stated reason (a bid can have more than one). Based on published evaluation results for equipment tenders, 2019–2026.</div>
+        </div>
+        <div class="bc-card">
+          <h4>Need a manufacturer for a gap?</h4>
+          <p>If a requirement can't be met with your current brands, we can introduce a manufacturer whose product fits and who will issue a tender-specific authorisation.</p>
+          <button class="btn" style="margin-top:10px" onclick="showTab('manufacturers')">Find manufacturers</button>
+        </div>
       </div>
     </div>
 
@@ -963,8 +1104,8 @@
 
     <div class="account-section">
       <div class="ac-title">Account details</div>
-      <div class="ac-row"><span class="ac-label">Company type</span><span class="ac-value">European Medical Device Distributor</span></div>
-      <div class="ac-row"><span class="ac-label">Headquarters</span><span class="ac-value">Germany</span></div>
+      <div class="ac-row"><span class="ac-label">Company type</span><span class="ac-value">European Laboratory Instrument Distributor</span></div>
+      <div class="ac-row"><span class="ac-label">Headquarters</span><span class="ac-value">Czech Republic</span></div>
       <div class="ac-row"><span class="ac-label">Subscription</span><span class="ac-value green">Pro — €150/month</span></div>
       <div class="ac-row"><span class="ac-label">Data refreshed</span><span class="ac-value">Every Monday 07:00 UTC</span></div>
       <div class="ac-row"><span class="ac-label">Sources monitored</span><span class="ac-value">TED (EU) + Find a Tender (UK)</span></div>
@@ -974,39 +1115,38 @@
       <div class="ac-title">Territory coverage</div>
       <div class="territory-grid">
         <div class="territory-item">
-          <div class="territory-name">Germany</div>
+          <div class="territory-name">Czech Republic</div>
           <div class="territory-count">8 active tenders this week</div>
         </div>
         <div class="territory-item">
-          <div class="territory-name">Austria</div>
-          <div class="territory-count">5 active tenders this week</div>
+          <div class="territory-name">Poland</div>
+          <div class="territory-count">7 active tenders this week</div>
         </div>
         <div class="territory-item">
-          <div class="territory-name">Switzerland</div>
-          <div class="territory-count">5 active tenders this week</div>
+          <div class="territory-name">Slovakia</div>
+          <div class="territory-count">3 active tenders this week</div>
         </div>
       </div>
     </div>
 
     <div class="account-section">
       <div class="ac-title">Product profile &amp; certifications</div>
-      <div class="ac-row"><span class="ac-label">Certifications</span><span class="ac-value">MDR certified &nbsp;·&nbsp; ISO 13485</span></div>
+      <div class="ac-row"><span class="ac-label">Certifications</span><span class="ac-value">ISO 9001 &nbsp;·&nbsp; ISO/IEC 17025 calibration lab</span></div>
       <div class="ac-row"><span class="ac-label">Partnership model</span><span class="ac-value">Exclusive preferred</span></div>
       <div class="ac-row"><span class="ac-label">Active manufacturer partners</span><span class="ac-value">12</span></div>
       <div class="ac-row"><span class="ac-label">Product categories</span></div>
       <div class="profile-tags">
-        <span class="tag t-cat">Medical gas systems</span>
-        <span class="tag t-cat">Suction &amp; vacuum</span>
-        <span class="tag t-cat">ICU equipment</span>
-        <span class="tag t-cat">Anaesthesia</span>
-        <span class="tag t-cat">Respiratory therapy</span>
-        <span class="tag t-cat">Hospital infrastructure</span>
+        <span class="tag t-cat">Molecular spectroscopy</span>
+        <span class="tag t-cat">Thermal analysis</span>
+        <span class="tag t-cat">Materials characterisation</span>
+        <span class="tag t-cat">Chromatography</span>
+        <span class="tag t-cat">Service &amp; calibration</span>
       </div>
     </div>
 
     <div class="account-section">
       <div class="ac-title">Introduction history</div>
-      <div class="ac-row"><span class="ac-label">US Medical Gas &amp; Suction Manufacturer</span><span class="ac-value amber">Pending — received 9 Jun 2026</span></div>
+      <div class="ac-row"><span class="ac-label">US Particle Characterisation Manufacturer</span><span class="ac-value amber">Pending — received 9 Jun 2026</span></div>
       <div class="ac-row"><span class="ac-label">Introductions received this month</span><span class="ac-value">1 received &nbsp;·&nbsp; 0 accepted</span></div>
       <div class="ac-row"><span class="ac-label">Total spent on introductions</span><span class="ac-value">€0 (charged on acceptance only)</span></div>
       <div class="ac-row"><span class="ac-label">Note</span><span class="ac-value" style="font-size:12px;color:var(--text-2)">You are only charged €250 when you accept an introduction. Declining is always free.</span></div>
@@ -1027,7 +1167,7 @@ function showTab(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
   document.getElementById('tab-' + name).classList.add('active');
-  const tabs = ['overview', 'tenders', 'manufacturers', 'account'];
+  const tabs = ['overview', 'tenders', 'manufacturers', 'bidcheck', 'account'];
   document.querySelectorAll('.nav-tab')[tabs.indexOf(name)].classList.add('active');
 }
 
@@ -1037,6 +1177,104 @@ document.querySelectorAll('.sort-pill').forEach(pill => {
     pill.classList.add('active');
   });
 });
+
+// ── Bid check (demo data) ──
+const BC = [
+  { title: 'Specification match', sub: 'Every line of the technical specification against your offer', items: [
+    { s: 'pass', req: 'Particle size range 0.3 nm – 10 µm', found: 'Offer: 0.3 nm – 10 µm', src: 'Technical specification, item 1.1' },
+    { s: 'pass', req: 'Zeta potential measurement included', found: 'Offer: zeta module included in base configuration', src: 'Technical specification, item 1.2' },
+    { s: 'gap', req: 'Three detection angles (backscatter, 90°, forward)', found: 'Offer lists two angles (90°, 173°)', fix: 'Ask the manufacturer whether the multi-angle option can be included, or add a clear deviation statement. As drafted, this line is likely to be rejected as non-compliant.', src: 'Technical specification, item 1.4' },
+    { s: 'pass', req: 'Temperature control 0 – 90 °C', found: 'Offer: 0 – 90 °C', src: 'Technical specification, item 1.6' },
+    { s: 'gap', req: 'Warranty of at least 24 months', found: 'Manufacturer quotation states 12 months', fix: 'Agree a 24-month warranty with the manufacturer and state it in the offer, or price an extended warranty.', src: 'Draft contract, clause 9.1' },
+    { s: 'pass', req: 'On-site installation and user training', found: 'Offer: installation and 1-day training included', src: 'Technical specification, item 3' }
+  ]},
+  { title: 'Eligibility and qualification', sub: 'Proof that you are allowed and able to deliver', items: [
+    { s: 'gap', req: 'Manufacturer\'s authorisation specific to this tender', found: 'Uploaded letter is a general distribution letter from 2025 with no tender reference', fix: 'Request a tender-specific letter naming the buyer, the tender reference and the offered model.', src: 'Tender documentation, section 4.2' },
+    { s: 'pass', req: 'Two similar deliveries in the last 3 years', found: '2 reference contracts attached (2024, 2025)', src: 'Tender documentation, section 4.3' },
+    { s: 'warn', req: 'Annual turnover of at least €400,000', found: 'Audited 2024 accounts attached; 2025 accounts not yet audited', fix: 'Acceptable if the tender allows the latest audited year. Confirm with the buyer if unsure.', src: 'Tender documentation, section 4.4' },
+    { s: 'pass', req: 'Service response within 48 hours', found: 'Service statement attached', src: 'Technical specification, item 4' }
+  ]},
+  { title: 'Mandatory documents', sub: 'The paperwork that eliminates the most bids', items: [
+    { s: 'gap', req: 'Tax clearance valid on the closing date', found: 'Certificate expires 3 days before the closing date', fix: 'Request a new certificate now so it is valid on the closing date.', src: 'Tender documentation, section 3.1' },
+    { s: 'pass', req: 'Social security certificate', found: 'Attached, valid', src: 'Tender documentation, section 3.1' },
+    { s: 'gap', req: 'Bid security €3,000, valid 120 days from closing', found: 'Draft bank guarantee is valid for 90 days', fix: 'Ask the bank to reissue the guarantee for 120 days in the tender\'s exact wording.', src: 'Tender documentation, section 5' },
+    { s: 'warn', req: 'Power of attorney for the signatory', found: 'General power of attorney attached; tender asks for one specific to this procedure', fix: 'Issue a specific power of attorney for this tender.', src: 'Tender documentation, section 3.3' },
+    { s: 'pass', req: 'Signed bid form and self-declaration', found: 'Signed and dated', src: 'Annex 1 and 2' }
+  ]},
+  { title: 'Price and award', sub: 'How your price compares with the budget and past awards', items: [
+    { s: 'warn', req: 'Price within the estimated value (€95,000)', found: 'Your draft price is €98,400', fix: 'Bids above the estimate may be rejected. Similar awards in the last two years were €71,000–€92,000.', src: 'Contract notice, estimated value' },
+    { s: 'pass', req: 'Price table completed for every line', found: 'All 7 lines priced', src: 'Annex 3' }
+  ]}
+];
+
+function bcRun() {
+  const btn = document.getElementById('bc-btn'), prog = document.getElementById('bc-progress');
+  btn.disabled = true;
+  const steps = ['Reading tender documentation…', 'Extracting 17 requirements…', 'Matching against your draft offer…', 'Checking certificates and dates…'];
+  let i = 0;
+  const tick = setInterval(() => {
+    prog.textContent = steps[i++];
+    if (i === steps.length) { clearInterval(tick); setTimeout(() => { bcRender(); btn.disabled = false; btn.textContent = 'Run again'; prog.textContent = 'Check complete. Fix the items in red before submitting.'; }, 500); }
+  }, 450);
+}
+
+function bcRender() {
+  const out = document.getElementById('bc-results');
+  out.innerHTML = '';
+  BC.forEach((sec, si) => {
+    const el = document.createElement('div');
+    el.className = 'bc-section show';
+    el.innerHTML = `<div class="bc-sec-head"><div><div class="bc-sec-title">${sec.title}</div><div class="bc-sec-sub">${sec.sub}</div></div><span class="bc-sec-count" id="bc-count-${si}"></span></div>` +
+      sec.items.map((it, ii) => `<div class="bc-item bc-${it.s}" id="bc-${si}-${ii}">
+        <div class="bc-icon">${it.s === 'pass' ? '✓' : it.s === 'gap' ? '!' : '?'}</div>
+        <div><div class="bc-req">${it.req}</div><div class="bc-found">${it.found}</div>${it.fix ? `<div class="bc-fix">${it.fix}</div>` : ''}<div class="bc-src">${it.src}</div></div>
+        <button class="bc-mark" onclick="bcFix(${si},${ii})">Mark fixed</button>
+      </div>`).join('');
+    out.appendChild(el);
+  });
+  document.getElementById('bc-empty').style.display = 'none';
+  document.getElementById('bc-score').classList.add('show');
+  bcUpdate();
+}
+
+function bcFix(si, ii) {
+  BC[si].items[ii].s = 'pass';
+  const el = document.getElementById(`bc-${si}-${ii}`);
+  el.className = 'bc-item bc-pass';
+  el.querySelector('.bc-icon').textContent = '✓';
+  bcUpdate();
+}
+
+function bcUpdate() {
+  let total = 0, pass = 0, gaps = 0, warns = 0;
+  BC.forEach((sec, si) => {
+    let sp = 0;
+    sec.items.forEach(it => { total++; if (it.s === 'pass') { pass++; sp++; } else if (it.s === 'gap') gaps++; else warns++; });
+    const c = document.getElementById('bc-count-' + si);
+    if (c) {
+      const open = sec.items.length - sp;
+      c.textContent = open ? `${open} to fix` : 'all clear';
+      c.style.background = open ? 'var(--red-lt)' : 'var(--green-lt)';
+      c.style.color = open ? 'var(--red)' : 'var(--green)';
+    }
+  });
+  const pct = Math.round(100 * pass / total);
+  document.getElementById('bc-score-num').textContent = pct + '%';
+  const fill = document.getElementById('bc-score-fill');
+  fill.style.width = pct + '%';
+  fill.style.background = gaps ? 'var(--red)' : warns ? 'var(--amber)' : 'var(--green)';
+  document.getElementById('bc-score-text').textContent = gaps
+    ? `${gaps} issue${gaps > 1 ? 's' : ''} likely to get this bid rejected, ${warns} to review. ${pass} of ${total} requirements met.`
+    : warns ? `No blocking issues. ${warns} item${warns > 1 ? 's' : ''} to review before submitting.` : 'All requirements met. Ready to submit.';
+  const tc = document.getElementById('bc-tab-count');
+  if (tc) tc.textContent = gaps + warns;
+}
+
+function bcReset() {
+  document.getElementById('bc-results').innerHTML = '';
+  document.getElementById('bc-empty').style.display = 'block';
+  document.getElementById('bc-score').classList.remove('show');
+}
 </script>
 </body>
 </html>
