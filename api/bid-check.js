@@ -46,7 +46,7 @@ ${withOffer
 Rules:
 - Use only what is in the documents. Never invent requirements, figures or clauses. If the documents do not state something important (for example, no bid security is mentioned), do not add it.
 - Write in plain English even if the documents are in another language; keep official names and references as written.
-- Keep each section to at most 12 items, most important first. Leave a section's items empty if the documents say nothing about it.
+- Keep each section to at most 8 items, most important first. Leave a section's items empty if the documents say nothing about it.
 - Also return "title" (short English title of the tender), "buyer", "deadline" (as written, or ""), "summary" (two sentences: what is being bought and the main risk for bidders).
 
 Respond with ONLY valid JSON in this shape:
@@ -76,7 +76,7 @@ function normalise(parsed, withOffer) {
   (parsed.sections || []).forEach((sec) => { byTitle[sec.title] = sec; });
   const sections = SECTIONS.map((title) => {
     const sec = byTitle[title] || { items: [] };
-    const items = (sec.items || []).slice(0, 12).map((it) => ({
+    const items = (sec.items || []).slice(0, 8).map((it) => ({
       s: allowed.includes(it.s) ? it.s : withOffer ? 'warn' : 'todo',
       req: String(it.req || '').trim(),
       found: String(it.found || '').trim(),
@@ -122,7 +122,7 @@ module.exports = async (req, res) => {
   try {
     const response = await client.messages.create({
       model: 'claude-sonnet-4-5',
-      max_tokens: 8000,
+      max_tokens: 5000,
       messages: [{ role: 'user', content: buildPrompt(tenderText, offerText, tender_title) }],
     });
     const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
