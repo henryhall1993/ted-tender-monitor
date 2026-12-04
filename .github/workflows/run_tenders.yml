@@ -30,6 +30,10 @@ jobs:
       - name: Run Scotland fetcher
         run: python scripts/scotland_fetcher.py
 
+      - name: Run World Bank fetcher
+        continue-on-error: true
+        run: python scripts/worldbank_fetcher.py
+
       - name: Run Singapore market intelligence fetcher
         run: python scripts/singapore_market_intel_fetcher.py
 

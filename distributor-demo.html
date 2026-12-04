@@ -488,6 +488,22 @@
   .bc-stat-bar { height: 6px; background: var(--bg); border-radius: 4px; overflow: hidden; }
   .bc-stat-fill { height: 100%; background: var(--teal); }
   .bc-note { font-size: 11px; color: var(--text-3); margin-top: 10px; line-height: 1.45; }
+  .bc-mode { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 14px; background: var(--white); }
+  .bc-mode button { font-family: var(--sans); font-size: 13px; padding: 7px 14px; border: none; background: transparent; cursor: pointer; color: var(--text-2); }
+  .bc-mode button.on { background: var(--teal); color: #fff; }
+  .bc-own { display: none; }
+  .bc-own.show { display: block; }
+  .bc-field { margin-top: 12px; }
+  .bc-field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  .bc-field .bc-hint { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+  .bc-field input[type=file] { font-size: 12px; }
+  .bc-field textarea, .bc-field input[type=text], .bc-field input[type=password] { width: 100%; font-family: var(--sans); font-size: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; box-sizing: border-box; }
+  .bc-field textarea { min-height: 90px; resize: vertical; }
+  .bc-err { display: none; margin-top: 10px; font-size: 12px; padding: 8px 10px; border-radius: 6px; background: var(--red-lt); color: #991b1b; }
+  .bc-own-head { display: none; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .bc-own-head.show { display: block; }
+  .bc-todo .bc-icon { background: var(--blue-lt, #e0ecff); color: var(--blue, #1d4ed8); }
+  .bc-todo .bc-fix { background: var(--bg); color: var(--text-2); }
   .bc-empty { font-size: 13px; color: var(--text-2); padding: 28px; text-align: center; background: var(--white); border: 1px dashed var(--border); border-radius: var(--radius); }
 </style>
 </head>
@@ -1015,7 +1031,38 @@
 
     <div class="bc-grid">
       <div>
-        <div class="bc-tender">
+        <div class="bc-mode">
+          <button id="bc-mode-sample" class="on" onclick="bcMode('sample')">Sample tender</button>
+          <button id="bc-mode-own" onclick="bcMode('own')">Check your own tender</button>
+        </div>
+
+        <div class="bc-tender bc-own" id="bc-own">
+          <div class="bc-tender-title">Check a real tender</div>
+          <div class="bc-tender-meta">Upload the tender documents. Add your draft offer to check it against every requirement, or leave it out to get the list of what to prepare.</div>
+          <div class="bc-field">
+            <label for="bc-tender-files">Tender documents (PDF or text)</label>
+            <input type="file" id="bc-tender-files" accept=".pdf,.txt,.md,.html,.htm" multiple>
+            <div class="bc-hint">Or paste the text below. Scanned PDFs without a text layer can't be read yet.</div>
+            <textarea id="bc-tender-paste" placeholder="Paste tender text here (optional if you uploaded files)"></textarea>
+          </div>
+          <div class="bc-field">
+            <label for="bc-offer-files">Your draft offer and documents (optional)</label>
+            <input type="file" id="bc-offer-files" accept=".pdf,.txt,.md" multiple>
+          </div>
+          <div class="bc-field">
+            <label for="bc-code">Access code</label>
+            <input type="password" id="bc-code" placeholder="Needed during the pilot" autocomplete="off">
+          </div>
+          <div class="bc-run">
+            <button class="btn btn-primary" id="bc-own-btn" onclick="bcRunReal()">Run bid check</button>
+            <span class="bc-progress" id="bc-own-progress">Usually takes 20–60 seconds. Documents are not stored.</span>
+          </div>
+          <div class="bc-err" id="bc-err"></div>
+        </div>
+
+        <div class="bc-own-head" id="bc-own-head"></div>
+
+        <div class="bc-tender" id="bc-sample">
           <div class="bc-tender-top">
             <div>
               <div class="bc-tender-title" id="bc-title">Czech university — particle size &amp; zeta potential analyser</div>
@@ -1179,7 +1226,7 @@ document.querySelectorAll('.sort-pill').forEach(pill => {
 });
 
 // ── Bid check (demo data) ──
-const BC = [
+const BC_DEMO = [
   { title: 'Specification match', sub: 'Every line of the technical specification against your offer', items: [
     { s: 'pass', req: 'Particle size range 0.3 nm – 10 µm', found: 'Offer: 0.3 nm – 10 µm', src: 'Technical specification, item 1.1' },
     { s: 'pass', req: 'Zeta potential measurement included', found: 'Offer: zeta module included in base configuration', src: 'Technical specification, item 1.2' },
@@ -1207,7 +1254,118 @@ const BC = [
   ]}
 ];
 
+let BC = JSON.parse(JSON.stringify(BC_DEMO));
+let BC_MODE = 'sample';
+
+function esc(t) {
+  return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function bcMode(m) {
+  BC_MODE = m;
+  document.getElementById('bc-mode-sample').classList.toggle('on', m === 'sample');
+  document.getElementById('bc-mode-own').classList.toggle('on', m === 'own');
+  document.getElementById('bc-sample').style.display = m === 'sample' ? '' : 'none';
+  document.getElementById('bc-own').classList.toggle('show', m === 'own');
+  document.getElementById('bc-own-head').classList.remove('show');
+  bcReset();
+}
+
+// ── Real tender check ──
+let PDFJS = null;
+function loadPdfJs() {
+  if (PDFJS) return Promise.resolve(PDFJS);
+  return new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload = () => {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      PDFJS = window.pdfjsLib; resolve(PDFJS);
+    };
+    sc.onerror = () => reject(new Error('Could not load the PDF reader. Check your connection and try again.'));
+    document.head.appendChild(sc);
+  });
+}
+
+async function fileToText(file) {
+  if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+    const lib = await loadPdfJs();
+    const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pages = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      pages.push(`[Page ${i}] ` + tc.items.map(it => it.str).join(' '));
+    }
+    return pages.join('\n');
+  }
+  let text = await file.text();
+  if (/\.html?$/i.test(file.name)) text = new DOMParser().parseFromString(text, 'text/html').body.innerText;
+  return text;
+}
+
+async function filesToText(input) {
+  const parts = [];
+  for (const f of input.files) {
+    const t = (await fileToText(f)).trim();
+    parts.push(`=== Document: ${f.name} ===\n${t || '[no readable text — possibly a scanned PDF]'}`);
+  }
+  return parts.join('\n\n');
+}
+
+function bcError(msg) {
+  const e = document.getElementById('bc-err');
+  e.textContent = msg; e.style.display = msg ? 'block' : 'none';
+}
+
+async function bcRunReal() {
+  const btn = document.getElementById('bc-own-btn'), prog = document.getElementById('bc-own-progress');
+  bcError(''); bcReset();
+  btn.disabled = true;
+  try {
+    prog.textContent = 'Reading your documents…';
+    let tender = await filesToText(document.getElementById('bc-tender-files'));
+    const pasted = document.getElementById('bc-tender-paste').value.trim();
+    if (pasted) tender += (tender ? '\n\n' : '') + '=== Pasted text ===\n' + pasted;
+    const offer = await filesToText(document.getElementById('bc-offer-files'));
+    if (tender.replace(/\s+/g, ' ').length < 200) throw new Error('No readable tender text found. Upload a text-based PDF or paste the tender text.');
+
+    prog.textContent = offer ? 'Checking your draft offer against each requirement…' : 'Extracting every requirement from the tender…';
+    const resp = await fetch('/api/bid-check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-access-code': document.getElementById('bc-code').value.trim() },
+      body: JSON.stringify({ tender_text: tender, offer_text: offer }),
+    });
+    const data = await resp.json().catch(() => ({ error: 'The check timed out or failed. Try fewer or shorter documents.' }));
+    if (!resp.ok) throw new Error(data.error || 'The check failed.');
+
+    const subs = {
+      'Specification match': data.with_offer ? 'Every line of the technical specification against your offer' : 'What your offered product must meet',
+      'Eligibility and qualification': 'Proof that you are allowed and able to deliver',
+      'Mandatory documents': 'The paperwork that eliminates the most bids',
+      'Price and award': 'How the price is submitted and the winner chosen',
+    };
+    BC = data.sections.filter(s => s.items.length).map(s => ({ title: s.title, sub: subs[s.title] || '', items: s.items }));
+    if (!BC.length) throw new Error('No requirements were found in these documents.');
+
+    const head = document.getElementById('bc-own-head');
+    head.innerHTML = `<div class="bc-tender-title">${esc(data.title || 'Your tender')}</div>
+      <div class="bc-tender-meta">${[data.buyer, data.deadline ? 'Deadline: ' + data.deadline : ''].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ')}</div>
+      <div class="bc-found" style="margin-top:8px">${esc(data.summary)}</div>
+      ${data.truncated ? '<div class="bc-src" style="margin-top:6px">Very long documents: only the first part was checked.</div>' : ''}`;
+    head.classList.add('show');
+    bcRender();
+    prog.textContent = data.with_offer ? 'Check complete. Fix the items in red before submitting.' : 'Checklist ready. Tick items off as you prepare them.';
+  } catch (err) {
+    bcError(err.message);
+    prog.textContent = 'Usually takes 20–60 seconds. Documents are not stored.';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 function bcRun() {
+  BC = JSON.parse(JSON.stringify(BC_DEMO));
   const btn = document.getElementById('bc-btn'), prog = document.getElementById('bc-progress');
   btn.disabled = true;
   const steps = ['Reading tender documentation…', 'Extracting 17 requirements…', 'Matching against your draft offer…', 'Checking certificates and dates…'];
@@ -1224,11 +1382,11 @@ function bcRender() {
   BC.forEach((sec, si) => {
     const el = document.createElement('div');
     el.className = 'bc-section show';
-    el.innerHTML = `<div class="bc-sec-head"><div><div class="bc-sec-title">${sec.title}</div><div class="bc-sec-sub">${sec.sub}</div></div><span class="bc-sec-count" id="bc-count-${si}"></span></div>` +
+    el.innerHTML = `<div class="bc-sec-head"><div><div class="bc-sec-title">${esc(sec.title)}</div><div class="bc-sec-sub">${esc(sec.sub)}</div></div><span class="bc-sec-count" id="bc-count-${si}"></span></div>` +
       sec.items.map((it, ii) => `<div class="bc-item bc-${it.s}" id="bc-${si}-${ii}">
-        <div class="bc-icon">${it.s === 'pass' ? '✓' : it.s === 'gap' ? '!' : '?'}</div>
-        <div><div class="bc-req">${it.req}</div><div class="bc-found">${it.found}</div>${it.fix ? `<div class="bc-fix">${it.fix}</div>` : ''}<div class="bc-src">${it.src}</div></div>
-        <button class="bc-mark" onclick="bcFix(${si},${ii})">Mark fixed</button>
+        <div class="bc-icon">${it.s === 'pass' ? '✓' : it.s === 'gap' ? '!' : it.s === 'todo' ? '•' : '?'}</div>
+        <div><div class="bc-req">${esc(it.req)}</div><div class="bc-found">${esc(it.found)}</div>${it.fix ? `<div class="bc-fix">${esc(it.fix)}</div>` : ''}<div class="bc-src">${esc(it.src)}</div></div>
+        <button class="bc-mark" onclick="bcFix(${si},${ii})">${it.s === 'todo' ? 'Mark ready' : 'Mark fixed'}</button>
       </div>`).join('');
     out.appendChild(el);
   });
@@ -1246,14 +1404,14 @@ function bcFix(si, ii) {
 }
 
 function bcUpdate() {
-  let total = 0, pass = 0, gaps = 0, warns = 0;
+  let total = 0, pass = 0, gaps = 0, warns = 0, todos = 0;
   BC.forEach((sec, si) => {
     let sp = 0;
-    sec.items.forEach(it => { total++; if (it.s === 'pass') { pass++; sp++; } else if (it.s === 'gap') gaps++; else warns++; });
+    sec.items.forEach(it => { total++; if (it.s === 'pass') { pass++; sp++; } else if (it.s === 'gap') gaps++; else if (it.s === 'todo') todos++; else warns++; });
     const c = document.getElementById('bc-count-' + si);
     if (c) {
       const open = sec.items.length - sp;
-      c.textContent = open ? `${open} to fix` : 'all clear';
+      c.textContent = open ? `${open} ${todos && !gaps && !warns ? 'to prepare' : 'to fix'}` : 'all clear';
       c.style.background = open ? 'var(--red-lt)' : 'var(--green-lt)';
       c.style.color = open ? 'var(--red)' : 'var(--green)';
     }
@@ -1262,12 +1420,14 @@ function bcUpdate() {
   document.getElementById('bc-score-num').textContent = pct + '%';
   const fill = document.getElementById('bc-score-fill');
   fill.style.width = pct + '%';
-  fill.style.background = gaps ? 'var(--red)' : warns ? 'var(--amber)' : 'var(--green)';
-  document.getElementById('bc-score-text').textContent = gaps
+  fill.style.background = gaps ? 'var(--red)' : (warns || todos) ? 'var(--amber)' : 'var(--green)';
+  document.getElementById('bc-score-text').textContent = todos
+    ? `${todos} requirement${todos > 1 ? 's' : ''} to prepare. ${pass} of ${total} ready.`
+    : gaps
     ? `${gaps} issue${gaps > 1 ? 's' : ''} likely to get this bid rejected, ${warns} to review. ${pass} of ${total} requirements met.`
     : warns ? `No blocking issues. ${warns} item${warns > 1 ? 's' : ''} to review before submitting.` : 'All requirements met. Ready to submit.';
   const tc = document.getElementById('bc-tab-count');
-  if (tc) tc.textContent = gaps + warns;
+  if (tc) tc.textContent = gaps + warns + todos;
 }
 
 function bcReset() {
