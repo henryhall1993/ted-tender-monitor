@@ -21,6 +21,7 @@ EXCLUDED_TERMS = [
     "gas pipeline", "gas outlet", "gas terminal", "terminal unit", "bed head",
     "ceiling supply", "pendant system", "gas manifold", "zone valve",
     "medical air", "compressed air", "gas delivery", "gas therapy", "gas-therapy",
+    "nitric oxide", "nitrous oxide", "entonox", "heliox",
 ]
 _EXCLUDED_RE = re.compile("|".join(re.escape(t) for t in EXCLUDED_TERMS))
 
@@ -42,3 +43,40 @@ def is_excluded(title="", cpv_codes="", description=""):
     if codes and all(c.startswith(EXCLUDED_CPV_PREFIXES) for c in codes):
         return True
     return False
+
+
+# ── Off-scope noise (not equipment) ──────────────────────────────────────────
+# Tenders whose title names one of these and no equipment word are dropped.
+# Equipment words keep mixed tenders, e.g. "analysers and reagents" or
+# "laboratory equipment and consumables".
+OFF_SCOPE_TERMS = [
+    "consumable", "reagent", "medicine", "pharmaceut", "drug", "vaccin",
+    "condom", "sanitiz", "sanitis", "disinfect", "glove", "syringe", "needle",
+    "dressing", "bandage", "incontinence", "nutrition", "food", "meal",
+    "catering", "cleaning", "laundry", "waste", "furniture", "vehicle",
+    "rolling stock", "navigation", "software", "computer", "printer",
+    "clothing", "uniform", "footwear", "textile", "fuel", "construction",
+    "building", "exhibition", "stationery", "insurance", "security services",
+    # health and care services rather than equipment purchases
+    "service", "nursing", "mental health", "supported living", "assessor",
+    "doctors", "care home", "domiciliary", "homecare", "home care",
+    "counselling", "staffing", "recruitment", "agency staff", "personnel",
+    "health checks", "disabilities", "facilities management",
+    # other non-equipment purchases seen in the feeds
+    "office supplies", "office and computing", "road marking", "surfacing",
+    "drapes", "theatre packs", "coveralls", "cable", "simulator",
+    "personal care products",
+]
+EQUIPMENT_TERMS = [
+    "equipment", "apparatus", "instrument", "analy", "device",
+    "microscop", "spectro", "chromatograph", "scanner", "ultrasound",
+    "centrifug", "incubator", "freezer", "detector", "meter", "x-ray",
+]
+
+
+def is_off_scope(title=""):
+    """True if the title is about consumables, medicines or other non-equipment."""
+    t = (title or "").lower()
+    if not any(term in t for term in OFF_SCOPE_TERMS):
+        return False
+    return not any(term in t for term in EQUIPMENT_TERMS)

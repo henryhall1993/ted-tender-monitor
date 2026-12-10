@@ -1,7 +1,11 @@
+import os
+import sys
+from datetime import date
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from exclusions import is_excluded, is_off_scope  # noqa: E402
 import csv
 import json
-import os
-from datetime import date
 
 def csv_to_list(filepath):
     if not os.path.exists(filepath):
@@ -41,6 +45,15 @@ def main():
         r["estimated_value_eur"] = r.get("awarded_value_eur", "")
 
     combined = eu + uk + scotland + worldbank + singapore
+
+    # Keep only open, in-scope tenders.
+    today = date.today().isoformat()
+    before = len(combined)
+    closed = [r for r in combined if (r.get("deadline") or "")[:10] and (r.get("deadline") or "")[:10] < today]
+    combined = [r for r in combined if r not in closed]
+    off = [r for r in combined if is_off_scope(r.get("original_title", "")) or is_excluded(title=r.get("original_title", ""))]
+    combined = [r for r in combined if r not in off]
+    print(f"Dropped {len(closed)} closed and {len(off)} off-scope tenders (of {before}).")
 
     # Sort by quality score descending, then by deadline ascending
     def sort_key(r):
