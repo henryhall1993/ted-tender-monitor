@@ -63,7 +63,8 @@ def build_query(page, cpv_clause="classification-cpv=33100000"):
     six_months_ago = (date.today() - timedelta(days=180)).strftime("%Y%m%d")
     today = date.today().strftime("%Y%m%d")
     return {
-        "query": f"{cpv_clause} AND publication-date>={six_months_ago} AND publication-date<={today}",
+        # Only calls that are still open: a lot deadline today or later.
+        "query": f"{cpv_clause} AND publication-date>={six_months_ago} AND publication-date<={today} AND deadline-receipt-tender-date-lot>={today}",
         "fields": REQUESTED_FIELDS,
         "page": page,
         "limit": PAGE_SIZE,
@@ -249,4 +250,5 @@ def main():
 
     print(f"\nDone — {len(all_records)} tenders written to: {OUTPUT_CSV}")
 
-main()
+if __name__ == "__main__":
+    main()
