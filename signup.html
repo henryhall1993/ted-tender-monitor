@@ -545,8 +545,6 @@
 </div>
 
 <script>
-const SUPABASE_URL = 'https://macdesntkaqphsuteqnk.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_3jQFcEH5hAOtQrqYSTznMQ_SYQ7uqZk';
 
 let currentStep = 1;
 
@@ -671,32 +669,23 @@ async function runAIMatching() {
     await delay(500);
     setProcessingStep(4);
 
-    const token = generateToken();
-
-    const saveResponse = await fetch(`${SUPABASE_URL}/rest/v1/manufacturers`, {
+    const saveResponse = await fetch('/api/signup', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${SUPABASE_KEY}`,
-        'Prefer': 'return=representation',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        type: 'manufacturer',
         company_name: companyName,
         contact_email: email,
         country: country,
         product_description: desc,
         cpv_codes: cpvCodes,
         keywords: keywords,
-        dashboard_token: token,
         min_contract_value: minValue,
-        subscription_status: 'trial',
       })
     });
-
+    const saved = await saveResponse.json().catch(() => ({}));
     if (!saveResponse.ok) {
-      const errData = await saveResponse.json();
-      throw new Error(errData.message || 'Failed to save profile');
+      throw new Error(saved.error || 'Failed to save profile');
     }
 
     // Step 5: Done
@@ -706,7 +695,7 @@ async function runAIMatching() {
 
     // Show success
     document.getElementById('processing-box').style.display = 'none';
-    const dashboardUrl = `${window.location.origin}/dashboard.html?token=${token}`;
+    const dashboardUrl = `${window.location.origin}${saved.dashboard_path}`;
     document.getElementById('dashboard-link').href = dashboardUrl;
     document.getElementById('success-box').classList.add('show');
 
@@ -725,9 +714,6 @@ function showCPVPreview(cpvCodes, keywords) {
   document.getElementById('cpv-preview').classList.add('show');
 }
 
-function generateToken() {
-  return 'mfr_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now().toString(36);
-}
 
 function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));

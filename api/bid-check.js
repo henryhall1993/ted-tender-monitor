@@ -1,4 +1,5 @@
 const Anthropic = require('@anthropic-ai/sdk');
+const { findProfile } = require('./_supabase');
 
 // Bid check: reads a tender's documents (and optionally the distributor's draft
 // offer) and returns a compliance checklist grouped into four sections.
@@ -8,9 +9,10 @@ const Anthropic = require('@anthropic-ai/sdk');
 //   offer_text   (string, optional)  text of the draft offer and supporting documents
 //   tender_title (string, optional)
 //
-// If the environment variable BIDCHECK_ACCESS_CODE is set, the request must send
-// the same value in the "x-access-code" header. This keeps the public site from
-// running up AI costs.
+// Access: either a valid private dashboard token in the "x-dashboard-token"
+// header (distributors and manufacturers), or, if BIDCHECK_ACCESS_CODE is set,
+// the same value in the "x-access-code" header (demo page). This keeps the
+// public site from running up AI costs.
 
 const MAX_TENDER_CHARS = 180000;
 const MAX_OFFER_CHARS = 60000;
@@ -98,13 +100,22 @@ function normalise(parsed, withOffer) {
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-access-code');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-access-code, x-dashboard-token');
 
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed. Use POST.' });
 
   const code = process.env.BIDCHECK_ACCESS_CODE;
-  if (code && req.headers['x-access-code'] !== code) {
+  const dashToken = req.headers['x-dashboard-token'];
+  let allowed = !code || req.headers['x-access-code'] === code;
+  if (!allowed && dashToken) {
+    try {
+      allowed = Boolean(await findProfile(dashToken));
+    } catch (e) {
+      allowed = false;
+    }
+  }
+  if (!allowed) {
     return res.status(401).json({ error: 'Bid check needs an access code. Contact us to try it on your tender.' });
   }
 

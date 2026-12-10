@@ -13,6 +13,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Keep last week's tender list (for the weekly email)
+        run: cp results/tenders.json /tmp/tenders_prev.json || echo '{"tenders":[]}' > /tmp/tenders_prev.json
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -80,3 +83,16 @@ jobs:
           git add results/
           git diff --staged --quiet || git commit -m "Weekly tender update $(date +'%Y-%m-%d')"
           git push
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Send weekly emails
+        continue-on-error: true
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_FROM: ${{ vars.ALERT_FROM }}
+        run: node scripts/send_alerts.js /tmp/tenders_prev.json results/tenders.json

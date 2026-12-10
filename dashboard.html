@@ -223,9 +223,6 @@
 </div>
 
 <script>
-const SUPABASE_URL = 'https://macdesntkaqphsuteqnk.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_3jQFcEH5hAOtQrqYSTznMQ_SYQ7uqZk';
-const TENDERS_URL = 'https://raw.githubusercontent.com/henryhall1993/ted-tender-monitor/main/results/tenders.json';
 
 const COUNTRY_NAMES = {
   SCT: 'Scotland', ENG: 'England', WLS: 'Wales', NIR: 'Northern Ireland',
@@ -255,7 +252,7 @@ function formatDeadline(d) {
   if (!d || d === 'NOT FOUND') return null;
   const date = new Date(d);
   if (isNaN(date)) return d;
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
 // Expired (past) / Closing soon (≤30 days) / green date (>30 days) / nothing (no deadline)
@@ -309,18 +306,12 @@ async function init() {
   }
 
   try {
-    // 1. Fetch manufacturer profile by dashboard token
-    const profileResponse = await fetch(
-      `${SUPABASE_URL}/rest/v1/manufacturers?dashboard_token=eq.${encodeURIComponent(token)}&select=*`,
-      { headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` } }
-    );
-    if (!profileResponse.ok) throw new Error('Could not load your profile');
-    const profiles = await profileResponse.json();
-    if (!profiles.length) {
-      showError();
-      return;
-    }
-    const profile = profiles[0];
+    // 1. Load profile and matching open tenders from the server
+    const resp = await fetch(`/api/matches?token=${encodeURIComponent(token)}`);
+    const data = await resp.json().catch(() => ({}));
+    if (resp.status === 404) { showError(); return; }
+    if (!resp.ok) throw new Error(data.error || 'Could not load your dashboard');
+    const profile = data.profile;
     const keywords = (profile.keywords || []).filter(Boolean);
     const cpvCodes = (profile.cpv_codes || []).filter(Boolean);
 
@@ -333,24 +324,9 @@ async function init() {
       keywords.map(k => `<span class="kw-tag">${escapeHtml(k)}</span>`).join('') ||
       '<span class="kw-tag">None yet</span>';
 
-    // 3. Fetch live tenders
-    const tendersResponse = await fetch(TENDERS_URL);
-    if (!tendersResponse.ok) throw new Error('Could not load the tender feed');
-    const tendersData = await tendersResponse.json();
-    const tenders = tendersData.tenders || [];
-
-    // 4. Match against keywords (title, summary, or requirements).
-    // Loose matching: a tender matches if ANY single word from any keyword
-    // appears in the text — "laparoscopic surgical instruments" matches on
-    // "laparoscopic" OR "surgical" OR "instruments".
-    const kwWords = [...new Set(
-      keywords.flatMap(k => k.toLowerCase().split(/\s+/)).filter(Boolean)
-    )];
-    const matched = tenders.filter(t => {
-      const haystack = [t.original_title, t.english_summary, t.what_they_want]
-        .filter(Boolean).join(' ').toLowerCase();
-      return kwWords.some(w => haystack.includes(w));
-    });
+    // 3. Matches are scored on the server: phrase matches, best first
+    const matched = data.matches || [];
+    const tenders = { length: data.total_open || 0 };
 
     // 5. Render results
     document.getElementById('results-count').textContent =
