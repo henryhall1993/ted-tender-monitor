@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bid check — MedTender Watch</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --navy:    #0f1f3d;
+    --navy-mid:#1a2f54;
+    --blue:    #2563eb;
+    --blue-lt: #dbeafe;
+    --blue-dk: #1d4ed8;
+    --teal:    #0d9488;
+    --teal-lt: #ccfbf1;
+    --amber:   #d97706;
+    --amber-lt:#fef3c7;
+    --red:     #dc2626;
+    --red-lt:  #fee2e2;
+    --green:   #16a34a;
+    --green-lt:#dcfce7;
+    --slate:   #64748b;
+    --border:  #e2e8f0;
+    --bg:      #f8fafc;
+    --white:   #ffffff;
+    --text:    #0f172a;
+    --text-2:  #475569;
+    --text-3:  #94a3b8;
+    --mono:    'DM Mono', monospace;
+    --sans:    'Inter', sans-serif;
+    --radius:  10px;
+    --shadow:  0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── Site header ── */
+  .site-header {
+    background: var(--navy);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+  }
+  .site-logo { font-size: 15px; font-weight: 600; color: #fff; letter-spacing: -.01em; }
+  .site-logo span { color: #60a5fa; }
+  .demo-pill {
+    font-size: 11px; padding: 3px 10px; border-radius: 20px;
+    background: rgba(255,255,255,.12); color: rgba(255,255,255,.8);
+    font-family: var(--mono); margin-left: 8px;
+  }
+  .site-nav { display: flex; gap: 8px; }
+  .site-nav a {
+    font-size: 13px; color: rgba(255,255,255,.7);
+    text-decoration: none; padding: 4px 10px;
+    border-radius: 6px; transition: background .15s;
+  }
+  .site-nav a:hover { background: rgba(255,255,255,.1); color: #fff; }
+
+  /* ── Demo banner ── */
+  .demo-banner {
+    background: linear-gradient(135deg, #064e3b, #065f46);
+    color: #fff;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .demo-banner-left h2 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .demo-banner-left p { font-size: 13px; color: rgba(255,255,255,.75); }
+  .demo-banner-right { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-white {
+    font-size: 13px; padding: 7px 16px; border-radius: 8px;
+    background: #fff; color: var(--navy); border: none;
+    cursor: pointer; font-weight: 500; text-decoration: none; display: inline-block;
+  }
+  .btn-outline-white {
+    font-size: 13px; padding: 7px 16px; border-radius: 8px;
+    background: transparent; color: #fff;
+    border: 1px solid rgba(255,255,255,.4);
+    cursor: pointer; text-decoration: none; display: inline-block;
+  }
+
+  /* ── App shell ── */
+  .app { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+
+  /* ── Account header ── */
+  .account-header {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; box-shadow: var(--shadow);
+    flex-wrap: wrap; gap: 12px;
+  }
+  .account-header-left { display: flex; align-items: center; gap: 12px; }
+  .account-avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--teal); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; flex-shrink: 0;
+  }
+  .account-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .account-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .account-header-right { display: flex; align-items: center; gap: 10px; }
+  .plan-badge {
+    font-size: 11px; padding: 4px 10px; border-radius: 20px;
+    background: var(--green-lt); color: var(--green); font-weight: 500;
+  }
+  .updated-text { font-size: 12px; color: var(--text-3); }
+
+  /* ── Nav tabs ── */
+  .nav-tabs {
+    display: flex; gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .nav-tab {
+    font-size: 13px; padding: 10px 18px;
+    border: none; border-bottom: 2px solid transparent;
+    background: transparent; color: var(--text-2);
+    cursor: pointer; font-family: var(--sans);
+    transition: color .15s; margin-bottom: -1px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--teal); border-bottom-color: var(--teal); font-weight: 500; }
+  .tab-count {
+    font-size: 10px; padding: 1px 6px; border-radius: 10px;
+    background: var(--teal-lt); color: var(--teal); font-weight: 600;
+  }
+
+  /* ── Views ── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── Two column layout ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 720px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── Metrics ── */
+  .metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 12px; margin-bottom: 20px;
+  }
+  @media (max-width: 680px) { .metrics { grid-template-columns: repeat(2,1fr); } }
+  .metric-card {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .metric-label { font-size: 12px; color: var(--text-2); margin-bottom: 6px; }
+  .metric-value { font-size: 26px; font-weight: 600; color: var(--text); line-height: 1; margin-bottom: 4px; }
+  .metric-sub { font-size: 11px; color: var(--text-3); }
+  .metric-up { color: var(--green); font-size: 11px; }
+  .metric-warn { color: var(--amber); font-size: 11px; }
+
+  /* ── Banners ── */
+  .banner {
+    border-radius: var(--radius); padding: 10px 14px;
+    margin-bottom: 16px; display: flex;
+    align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5;
+  }
+  .banner-green { background: var(--green-lt); color: var(--green); }
+  .banner-amber { background: var(--amber-lt); color: var(--amber); }
+  .banner-blue  { background: var(--blue-lt);  color: var(--blue);  }
+  .banner-teal  { background: var(--teal-lt);  color: var(--teal);  }
+
+  /* ── Introduction request card ── */
+  .intro-card {
+    background: #eff6ff;
+    border: 1.5px solid #bfdbfe;
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .intro-header {
+    display: flex; align-items: center;
+    gap: 12px; margin-bottom: 12px;
+  }
+  .intro-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: #fbbf24; color: var(--navy);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+  .intro-title { font-size: 14px; font-weight: 600; color: var(--blue); }
+  .intro-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .intro-message {
+    background: var(--white); border-radius: 8px;
+    padding: 10px 14px; font-size: 13px; color: var(--text-2);
+    line-height: 1.6; margin-bottom: 10px;
+    border: 1px solid var(--border); font-style: italic;
+  }
+  .intro-tenders {
+    font-size: 12px; color: var(--text-2); margin-bottom: 12px;
+    padding: 8px 12px; background: var(--white);
+    border-radius: 8px; border: 1px solid var(--border);
+  }
+  .intro-tenders strong { color: var(--text); }
+  .intro-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .timer { font-size: 11px; color: var(--amber); margin-left: auto; display: flex; align-items: center; gap: 4px; }
+
+  /* ── Section header ── */
+  .section-header {
+    display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 12px;
+  }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--text); }
+
+  /* ── Filter bar ── */
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .filter-bar select {
+    height: 34px; padding: 0 10px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--white); color: var(--text);
+    font-size: 12px; font-family: var(--sans);
+  }
+  .sort-pills { display: flex; gap: 5px; margin-bottom: 14px; }
+  .sort-pill {
+    font-size: 11px; padding: 4px 12px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--white);
+    color: var(--text-2); cursor: pointer; font-family: var(--sans);
+  }
+  .sort-pill.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+  /* ── Tender cards ── */
+  .tender-card {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+    margin-bottom: 10px; box-shadow: var(--shadow);
+    transition: border-color .15s;
+  }
+  .tender-card:hover { border-color: #5eead4; }
+  .tender-card.urgent {
+    border-left: 3px solid var(--amber);
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .tc-top {
+    display: flex; align-items: flex-start;
+    justify-content: space-between; gap: 12px; margin-bottom: 10px;
+  }
+  .tc-title { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.4; }
+  .badge-row { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; }
+  .badge {
+    font-size: 11px; padding: 3px 9px;
+    border-radius: 20px; font-weight: 500; white-space: nowrap;
+  }
+  .b-eu     { background: var(--blue-lt);  color: var(--blue);  }
+  .b-uk     { background: var(--green-lt); color: var(--green); }
+  .b-high   { background: var(--green-lt); color: var(--green); }
+  .b-med    { background: var(--amber-lt); color: var(--amber); }
+  .b-low    { background: var(--bg);       color: var(--text-2);}
+  .b-urgent { background: var(--amber-lt); color: var(--amber); }
+  .b-new    { background: var(--teal-lt);  color: var(--teal);  }
+  .tc-meta { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+  .meta-item { font-size: 12px; color: var(--text-2); display: flex; align-items: center; gap: 4px; }
+  .meta-urgent { color: var(--amber); font-weight: 500; }
+  .kw-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+  .kw { font-size: 10px; padding: 2px 7px; border-radius: 10px; background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+  .tc-summary {
+    font-size: 13px; color: var(--text-2); line-height: 1.6;
+    border-top: 1px solid var(--bg); padding-top: 10px; margin-bottom: 10px;
+  }
+  .tc-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* ── Buttons ── */
+  .btn {
+    font-size: 12px; padding: 6px 14px;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: var(--white); color: var(--text);
+    cursor: pointer; font-family: var(--sans);
+    text-decoration: none; display: inline-flex;
+    align-items: center; gap: 5px; transition: background .1s;
+  }
+  .btn:hover { background: var(--bg); }
+  .btn-primary { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .btn-primary:hover { background: #0f766e; }
+  .btn-success { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn-success:hover { background: #15803d; }
+  .btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn-blue:hover { background: var(--blue-dk); }
+
+  /* ── Manufacturer cards ── */
+  .mfr-card {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+    margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .mfr-card.highlight { border: 2px solid var(--blue); }
+  .mc-top {
+    display: flex; align-items: flex-start;
+    gap: 12px; margin-bottom: 12px;
+  }
+  .mc-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; flex-shrink: 0;
+  }
+  .av-orange  { background: #fef3c7; color: #92400e; }
+  .av-green   { background: var(--green-lt); color: var(--green); }
+  .av-blue    { background: var(--blue-lt); color: var(--blue); }
+  .mc-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .mc-sub  { font-size: 12px; color: var(--text-2); }
+  .mc-score { margin-left: auto; text-align: right; }
+  .mc-pct  { font-size: 22px; font-weight: 600; color: var(--green); }
+  .mc-lbl  { font-size: 11px; color: var(--text-3); }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .tag {
+    font-size: 11px; padding: 3px 8px;
+    border-radius: 20px; white-space: nowrap;
+  }
+  .t-country { background: var(--bg); color: var(--text-2); border: 1px solid var(--border); }
+  .t-cat     { background: var(--blue-lt); color: var(--blue); }
+  .t-reg     { background: var(--teal-lt); color: var(--teal); }
+  .t-excl    { background: var(--amber-lt); color: var(--amber); }
+  .t-revenue { background: var(--green-lt); color: var(--green); }
+  .t-pending { background: var(--amber-lt); color: var(--amber); }
+  .mc-reasons { margin-bottom: 10px; }
+  .mc-reason {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 12px; color: var(--text-2); margin-bottom: 4px; line-height: 1.5;
+  }
+  .reason-ok   { color: var(--green); flex-shrink: 0; margin-top: 1px; }
+  .reason-warn { color: var(--amber); flex-shrink: 0; margin-top: 1px; }
+  .mc-tenders {
+    background: var(--bg); border-radius: 8px;
+    padding: 8px 12px; margin-bottom: 10px;
+    font-size: 12px; color: var(--text-2);
+  }
+  .mc-tenders strong { color: var(--text); }
+  .mc-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .fee-note { font-size: 11px; color: var(--text-3); }
+  .conflict-note { font-size: 11px; color: var(--amber); }
+
+  /* ── Territory grid ── */
+  .territory-grid {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 8px; margin-top: 8px;
+  }
+  .territory-item {
+    background: var(--bg); border-radius: 8px;
+    padding: 10px 12px; border: 1px solid var(--border);
+  }
+  .territory-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .territory-count { font-size: 11px; color: var(--text-2); }
+
+  /* ── Account section ── */
+  .account-section {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 20px;
+    margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  .ac-title {
+    font-size: 13px; font-weight: 600; color: var(--text);
+    margin-bottom: 12px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ac-row {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; padding: 8px 0;
+    border-bottom: 1px solid var(--bg);
+    font-size: 13px; gap: 12px;
+  }
+  .ac-row:last-child { border-bottom: none; }
+  .ac-label { color: var(--text-2); }
+  .ac-value { color: var(--text); font-weight: 500; text-align: right; }
+  .ac-value.green { color: var(--green); }
+  .ac-value.amber { color: var(--amber); }
+  .profile-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .mono-tag {
+    font-size: 10px; padding: 2px 7px; border-radius: 6px;
+    background: var(--bg); color: var(--text-2);
+    border: 1px solid var(--border); font-family: var(--mono);
+  }
+
+  /* ── Mini tender card (for overview column) ── */
+  .mini-tender {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px;
+    margin-bottom: 8px; box-shadow: var(--shadow);
+  }
+  .mini-tender.urgent { border-left: 3px solid var(--amber); border-radius: 0 var(--radius) var(--radius) 0; }
+  .mt-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; line-height: 1.4; }
+  .mt-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .mt-meta span { font-size: 11px; color: var(--text-2); }
+  .mt-meta .urgent-text { color: var(--amber); font-weight: 500; }
+  .mt-actions { display: flex; gap: 6px; }
+
+  /* ── Mini mfr card (for overview column) ── */
+  .mini-mfr {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px;
+    margin-bottom: 8px; box-shadow: var(--shadow);
+  }
+  .mini-mfr.highlight { border: 2px solid var(--blue); }
+  .mm-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .mm-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; flex-shrink: 0;
+  }
+  .mm-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .mm-sub  { font-size: 11px; color: var(--text-2); }
+  .mm-score { margin-left: auto; font-size: 16px; font-weight: 600; color: var(--green); }
+  .mm-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  .mm-actions { display: flex; gap: 6px; align-items: center; }
+
+  /* ── Footer ── */
+  .page-footer {
+    text-align: center; padding: 32px 16px;
+    font-size: 12px; color: var(--text-3);
+    border-top: 1px solid var(--border); margin-top: 48px;
+  }
+  .page-footer a { color: var(--teal); text-decoration: none; }
+
+  /* ── Bid check tab ── */
+  .bc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .bc-grid { grid-template-columns: 1fr; } }
+  .bc-tender {
+    background: var(--white); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 20px; box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .bc-tender-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .bc-tender-title { font-size: 15px; font-weight: 600; }
+  .bc-tender-meta { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+  .bc-select { font-family: var(--sans); font-size: 13px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--white); }
+  .bc-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .bc-file { font-size: 11px; font-family: var(--mono); padding: 3px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); color: var(--text-2); }
+  .bc-run { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+  .bc-progress { font-size: 12px; color: var(--text-2); font-family: var(--mono); }
+  .bc-score {
+    background: var(--white); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 20px; box-shadow: var(--shadow); margin-bottom: 16px;
+    display: none; align-items: center; gap: 20px; flex-wrap: wrap;
+  }
+  .bc-score.show { display: flex; }
+  .bc-score-num { font-size: 32px; font-weight: 600; font-family: var(--mono); }
+  .bc-score-bar { flex: 1; min-width: 180px; height: 10px; background: var(--bg); border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+  .bc-score-fill { height: 100%; background: var(--amber); width: 0; transition: width .4s, background .4s; }
+  .bc-score-text { font-size: 13px; color: var(--text-2); }
+  .bc-section {
+    background: var(--white); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); margin-bottom: 14px; display: none; overflow: hidden;
+  }
+  .bc-section.show { display: block; }
+  .bc-sec-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg); }
+  .bc-sec-title { font-size: 13px; font-weight: 600; }
+  .bc-sec-sub { font-size: 11px; color: var(--text-3); }
+  .bc-sec-count { font-size: 11px; font-family: var(--mono); padding: 2px 8px; border-radius: 10px; }
+  .bc-item { display: grid; grid-template-columns: 22px minmax(0,1fr) auto; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--border); align-items: start; }
+  .bc-item:last-child { border-bottom: none; }
+  .bc-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; margin-top: 1px; }
+  .bc-pass .bc-icon { background: var(--green-lt); color: var(--green); }
+  .bc-gap .bc-icon { background: var(--red-lt); color: var(--red); }
+  .bc-warn .bc-icon { background: var(--amber-lt); color: var(--amber); }
+  .bc-req { font-size: 13px; font-weight: 500; }
+  .bc-found { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .bc-fix { font-size: 12px; margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: var(--red-lt); color: #991b1b; }
+  .bc-warn .bc-fix { background: var(--amber-lt); color: #92400e; }
+  .bc-pass .bc-fix { display: none; }
+  .bc-src { font-size: 11px; color: var(--text-3); font-family: var(--mono); margin-top: 4px; }
+  .bc-mark { font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--white); cursor: pointer; white-space: nowrap; }
+  .bc-mark:hover { background: var(--bg); }
+  .bc-pass .bc-mark { display: none; }
+  .bc-side { position: sticky; top: 68px; }
+  .bc-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px; }
+  .bc-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .bc-card p { font-size: 12px; color: var(--text-2); }
+  .bc-stat { margin-top: 10px; }
+  .bc-stat-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+  .bc-stat-bar { height: 6px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .bc-stat-fill { height: 100%; background: var(--teal); }
+  .bc-note { font-size: 11px; color: var(--text-3); margin-top: 10px; line-height: 1.45; }
+  .bc-mode { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 14px; background: var(--white); }
+  .bc-mode button { font-family: var(--sans); font-size: 13px; padding: 7px 14px; border: none; background: transparent; cursor: pointer; color: var(--text-2); }
+  .bc-mode button.on { background: var(--teal); color: #fff; }
+  .bc-own { display: none; }
+  .bc-own.show { display: block; }
+  .bc-field { margin-top: 12px; }
+  .bc-field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  .bc-field .bc-hint { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+  .bc-field input[type=file] { font-size: 12px; }
+  .bc-field textarea, .bc-field input[type=text], .bc-field input[type=password] { width: 100%; font-family: var(--sans); font-size: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; box-sizing: border-box; }
+  .bc-field textarea { min-height: 90px; resize: vertical; }
+  .bc-err { display: none; margin-top: 10px; font-size: 12px; padding: 8px 10px; border-radius: 6px; background: var(--red-lt); color: #991b1b; }
+  .bc-own-head { display: none; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .bc-own-head.show { display: block; }
+  .bc-todo .bc-icon { background: var(--blue-lt, #e0ecff); color: var(--blue, #1d4ed8); }
+  .bc-todo .bc-fix { background: var(--bg); color: var(--text-2); }
+  .bc-empty { font-size: 13px; color: var(--text-2); padding: 28px; text-align: center; background: var(--white); border: 1px dashed var(--border); border-radius: var(--radius); }
+</style>
+<style>
+  .bc-page { max-width: 1180px; margin: 0 auto; padding: 24px 20px 60px; }
+  .bc-topnav { background: var(--navy); color: #fff; padding: 12px 20px; display: flex; gap: 16px; align-items: center; }
+  .bc-topnav a { color: #cbd5e1; text-decoration: none; font-size: 13px; }
+  .bc-topnav .logo { color: #fff; font-weight: 600; margin-right: auto; font-size: 15px; }
+  .bc-topnav .logo span { color: #60a5fa; }
+  .bc-own { display: block; }
+  .bc-page h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .bc-page .lead { font-size: 13px; color: var(--text-2); margin-bottom: 18px; }
+  @media (max-width: 860px) { .bc-grid { grid-template-columns: 1fr; } .bc-side { position: static; } }
+</style>
+</head>
+<body>
+<nav class="bc-topnav">
+  <a class="logo" href="index.html">Med<span>Tender</span>Watch</a>
+  <a id="back-dash" href="distributor-dashboard.html">← My dashboard</a>
+</nav>
+<div class="bc-page">
+  <h1>Bid check</h1>
+  <div class="lead" id="bc-lead">Check a tender's requirements, and your draft bid against them, before you submit.</div>
+  <div class="bc-grid">
+    <div>
+      <div class="bc-tender bc-own" id="bc-own">
+        <div class="bc-tender-title" id="bc-for-title">Check a tender</div>
+        <div class="bc-tender-meta" id="bc-for-meta">Upload the tender documents. Add your draft offer to check it against every requirement, or leave it out to get the list of what to prepare.</div>
+        <div class="bc-field">
+          <label for="bc-tender-files">Tender documents (PDF or text)</label>
+          <input type="file" id="bc-tender-files" accept=".pdf,.txt,.md,.html,.htm" multiple>
+          <div class="bc-hint">Download them from the tender page first. Or paste the text below. Scanned PDFs without a text layer can't be read yet.</div>
+          <textarea id="bc-tender-paste" placeholder="Paste tender text here (optional if you uploaded files)"></textarea>
+        </div>
+        <div class="bc-field">
+          <label for="bc-offer-files">Your draft offer and documents (optional)</label>
+          <input type="file" id="bc-offer-files" accept=".pdf,.txt,.md" multiple>
+        </div>
+        <div class="bc-field" id="bc-code-field">
+          <label for="bc-code">Access code</label>
+          <input type="password" id="bc-code" placeholder="Not needed when you open this page from your dashboard" autocomplete="off">
+        </div>
+        <div class="bc-run">
+          <button class="btn btn-primary" id="bc-own-btn" onclick="bcRunReal()">Run bid check</button>
+          <span class="bc-progress" id="bc-own-progress">Usually takes 20–60 seconds. Documents are not stored.</span>
+        </div>
+        <div class="bc-err" id="bc-err"></div>
+      </div>
+
+      <div class="bc-own-head" id="bc-own-head"></div>
+
+      <div class="bc-score" id="bc-score">
+        <div class="bc-score-num" id="bc-score-num">0%</div>
+        <div style="flex:1;min-width:200px">
+          <div class="bc-score-bar"><div class="bc-score-fill" id="bc-score-fill"></div></div>
+          <div class="bc-score-text" id="bc-score-text" style="margin-top:6px"></div>
+        </div>
+        <button class="btn" onclick="bcDownload()">Download checklist</button>
+      </div>
+
+      <div id="bc-results"></div>
+      <div class="bc-empty" id="bc-empty">Run the check to see every requirement in the tender, what to prepare, and what to fix before the deadline.</div>
+    </div>
+
+      <div class="bc-side">
+        <div class="bc-card">
+          <h4>Why bids get rejected</h4>
+          <p>About half of losing bids in public equipment tenders are thrown out before prices are compared.</p>
+          <div class="bc-stat">
+            <div class="bc-stat-row"><span>Doesn't match the specification</span><span>30%</span></div>
+            <div class="bc-stat-bar"><div class="bc-stat-fill" style="width:30%"></div></div>
+          </div>
+          <div class="bc-stat">
+            <div class="bc-stat-row"><span>Tax, social security, registration</span><span>27%</span></div>
+            <div class="bc-stat-bar"><div class="bc-stat-fill" style="width:27%"></div></div>
+          </div>
+          <div class="bc-stat">
+            <div class="bc-stat-row"><span>Forms, signatures, power of attorney</span><span>12%</span></div>
+            <div class="bc-stat-bar"><div class="bc-stat-fill" style="width:12%"></div></div>
+          </div>
+          <div class="bc-stat">
+            <div class="bc-stat-row"><span>No proof of similar experience</span><span>10%</span></div>
+            <div class="bc-stat-bar"><div class="bc-stat-fill" style="width:10%"></div></div>
+          </div>
+          <div class="bc-stat">
+            <div class="bc-stat-row"><span>Bid security wrong or missing</span><span>9%</span></div>
+            <div class="bc-stat-bar"><div class="bc-stat-fill" style="width:9%"></div></div>
+          </div>
+          <div class="bc-stat">
+            <div class="bc-stat-row"><span>Manufacturer's authorisation</span><span>4%</span></div>
+            <div class="bc-stat-bar"><div class="bc-stat-fill" style="width:4%"></div></div>
+          </div>
+          <div class="bc-note">Share of bids eliminated before price comparison, by stated reason (a bid can have more than one). Based on published evaluation results for equipment tenders, 2019–2026.</div>
+        </div>
+        <div class="bc-card">
+          <h4>Need a manufacturer for a gap?</h4>
+          <p>If a requirement can't be met with your current brands, we can introduce a manufacturer whose product fits and who will issue a tender-specific authorisation.</p>
+          <a class="btn" style="margin-top:10px;display:inline-block;text-decoration:none" href="mailto:?subject=Manufacturer%20introduction%20request">Ask for an introduction</a>
+        </div>
+  </div>
+</div>
+<script>
+const PARAMS = new URLSearchParams(window.location.search);
+const TOKEN = PARAMS.get('token') || '';
+let BC = [];
+
+(function init() {
+  if (TOKEN) {
+    document.getElementById('back-dash').href = 'distributor-dashboard.html?token=' + encodeURIComponent(TOKEN);
+    document.getElementById('bc-code-field').style.display = 'none';
+  } else {
+    document.getElementById('back-dash').style.display = 'none';
+  }
+  const title = PARAMS.get('title'), url = PARAMS.get('url');
+  if (title) {
+    document.getElementById('bc-for-title').textContent = title;
+    const meta = document.getElementById('bc-for-meta');
+    meta.innerHTML = 'Download the tender documents' + (url ? ' from <a href="' + esc(url) + '" target="_blank" rel="noopener">the tender page</a>' : '') + ' and upload them here. Add your draft offer to check it against every requirement.';
+  }
+})();
+
+function bcDownload() {
+  const lines = [];
+  const head = document.getElementById('bc-own-head').innerText.trim();
+  if (head) lines.push(head, '');
+  BC.forEach(sec => {
+    lines.push(sec.title.toUpperCase());
+    sec.items.forEach(it => {
+      const mark = it.s === 'pass' ? '[ok]' : it.s === 'gap' ? '[FIX]' : it.s === 'warn' ? '[check]' : '[ ]';
+      lines.push(`${mark} ${it.req}`);
+      if (it.found) lines.push(`     ${it.found}`);
+      if (it.fix && it.s !== 'pass') lines.push(`     Action: ${it.fix}`);
+      if (it.src) lines.push(`     Source: ${it.src}`);
+    });
+    lines.push('');
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'bid-checklist.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function esc(t) {
+  return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ── Real tender check ──
+let PDFJS = null;
+function loadPdfJs() {
+  if (PDFJS) return Promise.resolve(PDFJS);
+  return new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload = () => {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      PDFJS = window.pdfjsLib; resolve(PDFJS);
+    };
+    sc.onerror = () => reject(new Error('Could not load the PDF reader. Check your connection and try again.'));
+    document.head.appendChild(sc);
+  });
+}
+
+async function fileToText(file) {
+  if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+    const lib = await loadPdfJs();
+    const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pages = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      pages.push(`[Page ${i}] ` + tc.items.map(it => it.str).join(' '));
+    }
+    return pages.join('\n');
+  }
+  let text = await file.text();
+  if (/\.html?$/i.test(file.name)) text = new DOMParser().parseFromString(text, 'text/html').body.innerText;
+  return text;
+}
+
+async function filesToText(input) {
+  const parts = [];
+  for (const f of input.files) {
+    const t = (await fileToText(f)).trim();
+    parts.push(`=== Document: ${f.name} ===\n${t || '[no readable text — possibly a scanned PDF]'}`);
+  }
+  return parts.join('\n\n');
+}
+
+
+function bcError(msg) {
+  const e = document.getElementById('bc-err');
+  e.textContent = msg; e.style.display = msg ? 'block' : 'none';
+}
+
+async function bcRunReal() {
+  const btn = document.getElementById('bc-own-btn'), prog = document.getElementById('bc-own-progress');
+  bcError(''); bcReset();
+  btn.disabled = true;
+  try {
+    prog.textContent = 'Reading your documents…';
+    let tender = await filesToText(document.getElementById('bc-tender-files'));
+    const pasted = document.getElementById('bc-tender-paste').value.trim();
+    if (pasted) tender += (tender ? '\n\n' : '') + '=== Pasted text ===\n' + pasted;
+    const offer = await filesToText(document.getElementById('bc-offer-files'));
+    if (tender.replace(/\s+/g, ' ').length < 200) throw new Error('No readable tender text found. Upload a text-based PDF or paste the tender text.');
+
+    prog.textContent = offer ? 'Checking your draft offer against each requirement…' : 'Extracting every requirement from the tender…';
+    const resp = await fetch('/api/bid-check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-dashboard-token': TOKEN, 'x-access-code': (document.getElementById('bc-code') || {}).value || '' },
+      body: JSON.stringify({ tender_text: tender, offer_text: offer }),
+    });
+    const data = await resp.json().catch(() => ({ error: 'The check timed out or failed. Try fewer or shorter documents.' }));
+    if (!resp.ok) throw new Error(data.error || 'The check failed.');
+
+    const subs = {
+      'Specification match': data.with_offer ? 'Every line of the technical specification against your offer' : 'What your offered product must meet',
+      'Eligibility and qualification': 'Proof that you are allowed and able to deliver',
+      'Mandatory documents': 'The paperwork that eliminates the most bids',
+      'Price and award': 'How the price is submitted and the winner chosen',
+    };
+    BC = data.sections.filter(s => s.items.length).map(s => ({ title: s.title, sub: subs[s.title] || '', items: s.items }));
+    if (!BC.length) throw new Error('No requirements were found in these documents.');
+
+    const head = document.getElementById('bc-own-head');
+    head.innerHTML = `<div class="bc-tender-title">${esc(data.title || 'Your tender')}</div>
+      <div class="bc-tender-meta">${[data.buyer, data.deadline ? 'Deadline: ' + data.deadline : ''].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ')}</div>
+      <div class="bc-found" style="margin-top:8px">${esc(data.summary)}</div>
+      ${data.truncated ? '<div class="bc-src" style="margin-top:6px">Very long documents: only the first part was checked.</div>' : ''}`;
+    head.classList.add('show');
+    bcRender();
+    prog.textContent = data.with_offer ? 'Check complete. Fix the items in red before submitting.' : 'Checklist ready. Tick items off as you prepare them.';
+  } catch (err) {
+    bcError(err.message);
+    prog.textContent = 'Usually takes 20–60 seconds. Documents are not stored.';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function bcRender() {
+  const out = document.getElementById('bc-results');
+  out.innerHTML = '';
+  BC.forEach((sec, si) => {
+    const el = document.createElement('div');
+    el.className = 'bc-section show';
+    el.innerHTML = `<div class="bc-sec-head"><div><div class="bc-sec-title">${esc(sec.title)}</div><div class="bc-sec-sub">${esc(sec.sub)}</div></div><span class="bc-sec-count" id="bc-count-${si}"></span></div>` +
+      sec.items.map((it, ii) => `<div class="bc-item bc-${it.s}" id="bc-${si}-${ii}">
+        <div class="bc-icon">${it.s === 'pass' ? '✓' : it.s === 'gap' ? '!' : it.s === 'todo' ? '•' : '?'}</div>
+        <div><div class="bc-req">${esc(it.req)}</div><div class="bc-found">${esc(it.found)}</div>${it.fix ? `<div class="bc-fix">${esc(it.fix)}</div>` : ''}<div class="bc-src">${esc(it.src)}</div></div>
+        <button class="bc-mark" onclick="bcFix(${si},${ii})">${it.s === 'todo' ? 'Mark ready' : 'Mark fixed'}</button>
+      </div>`).join('');
+    out.appendChild(el);
+  });
+  document.getElementById('bc-empty').style.display = 'none';
+  document.getElementById('bc-score').classList.add('show');
+  bcUpdate();
+}
+
+function bcFix(si, ii) {
+  BC[si].items[ii].s = 'pass';
+  const el = document.getElementById(`bc-${si}-${ii}`);
+  el.className = 'bc-item bc-pass';
+  el.querySelector('.bc-icon').textContent = '✓';
+  bcUpdate();
+}
+
+function bcUpdate() {
+  let total = 0, pass = 0, gaps = 0, warns = 0, todos = 0;
+  BC.forEach((sec, si) => {
+    let sp = 0;
+    sec.items.forEach(it => { total++; if (it.s === 'pass') { pass++; sp++; } else if (it.s === 'gap') gaps++; else if (it.s === 'todo') todos++; else warns++; });
+    const c = document.getElementById('bc-count-' + si);
+    if (c) {
+      const open = sec.items.length - sp;
+      c.textContent = open ? `${open} ${todos && !gaps && !warns ? 'to prepare' : 'to fix'}` : 'all clear';
+      c.style.background = open ? 'var(--red-lt)' : 'var(--green-lt)';
+      c.style.color = open ? 'var(--red)' : 'var(--green)';
+    }
+  });
+  const pct = Math.round(100 * pass / total);
+  document.getElementById('bc-score-num').textContent = pct + '%';
+  const fill = document.getElementById('bc-score-fill');
+  fill.style.width = pct + '%';
+  fill.style.background = gaps ? 'var(--red)' : (warns || todos) ? 'var(--amber)' : 'var(--green)';
+  document.getElementById('bc-score-text').textContent = todos
+    ? `${todos} requirement${todos > 1 ? 's' : ''} to prepare. ${pass} of ${total} ready.`
+    : gaps
+    ? `${gaps} issue${gaps > 1 ? 's' : ''} likely to get this bid rejected, ${warns} to review. ${pass} of ${total} requirements met.`
+    : warns ? `No blocking issues. ${warns} item${warns > 1 ? 's' : ''} to review before submitting.` : 'All requirements met. Ready to submit.';
+  const tc = document.getElementById('bc-tab-count');
+  if (tc) tc.textContent = gaps + warns + todos;
+}
+
+function bcReset() {
+  document.getElementById('bc-results').innerHTML = '';
+  document.getElementById('bc-empty').style.display = 'block';
+  document.getElementById('bc-score').classList.remove('show');
+}
+
+</script>
+</body>
+</html>
