@@ -178,4 +178,27 @@ function bestProduct(products, tender) {
   return best || products[0];
 }
 
-module.exports = { readiness, bestProduct, summarise, DOC_TYPES };
+
+// Attach a short readiness badge to each tender in a covered market (mutates
+// and returns the list). Used by the dashboard API and the weekly email.
+function attachReadiness(type, register, tenders, today) {
+  if (!register) return tenders;
+  for (const t of tenders) {
+    const product = type === 'manufacturer' ? bestProduct(register.products, t) : null;
+    const r = readiness({
+      country: t.country, deadline: t.deadline, product,
+      mfrDocs: type === 'manufacturer' ? register.documents : null,
+      distDocs: type === 'distributor' ? register.documents : null,
+      perspective: type, today,
+    });
+    if (r.covered) {
+      const own = r[type].summary;
+      t.readiness = { market: r.market, status: own.status, gaps: own.gaps, needs_products: type === 'manufacturer' && !product };
+    }
+  }
+  return tenders;
+}
+
+const isReadyToBid = (t) => Boolean(t.readiness && t.readiness.status === 'ready' && !t.readiness.needs_products);
+
+module.exports = { attachReadiness, isReadyToBid, readiness, bestProduct, summarise, DOC_TYPES };
