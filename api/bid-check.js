@@ -1,11 +1,15 @@
 const Anthropic = require('@anthropic-ai/sdk');
 const { findProfile } = require('./_supabase');
+const { noticeText } = require('./_notice');
 
 // Bid check: reads a tender's documents (and optionally the distributor's draft
 // offer) and returns a compliance checklist grouped into four sections.
 //
 // POST JSON:
-//   tender_text  (string, required)  text of the tender documents
+//   notice_id    (string, optional)  a tender in the feed: its published notice is
+//                                    fetched and checked, no upload needed
+//   tender_text  (string)            text of the tender documents (required
+//                                    unless notice_id is given)
 //   offer_text   (string, optional)  text of the draft offer and supporting documents
 //   tender_title (string, optional)
 //
@@ -24,7 +28,7 @@ const SECTIONS = [
   'Price and award',
 ];
 
-function buildPrompt(tenderText, offerText, title) {
+function buildPrompt(tenderText, offerText, title, noticeOnly) {
   const withOffer = Boolean(offerText);
   return `You are a public procurement compliance specialist helping a distributor of laboratory, analytical and medical equipment prepare a tender bid.
 
@@ -45,7 +49,8 @@ ${withOffer
 - "found": what the bidder must provide or prove for it (one line).
 - "fix": a practical tip if this item commonly causes rejection (otherwise an empty string).`}
 
-Rules:
+Rules:${noticeOnly ? `
+- These are only the published notice and a summary of it, not the full tender documents. List what the notice states. Where the notice points to the tender documents for details (for example the technical specification or the forms), add one item saying what to look for there, with "src" naming the notice section. Mention in "summary" that the full documents may add requirements.` : ''}
 - Use only what is in the documents. Never invent requirements, figures or clauses. If the documents do not state something important (for example, no bid security is mentioned), do not add it.
 - Write in plain English even if the documents are in another language; keep official names and references as written.
 - Keep each section to at most 8 items, most important first. Leave a section's items empty if the documents say nothing about it.
@@ -119,10 +124,30 @@ module.exports = async (req, res) => {
     return res.status(401).json({ error: 'Bid check needs an access code. Contact us to try it on your tender.' });
   }
 
-  const { tender_text, offer_text, tender_title } = req.body || {};
+  const { offer_text, notice_id } = req.body || {};
+  let { tender_text, tender_title } = req.body || {};
+  const uploaded = typeof tender_text === 'string' ? tender_text.trim() : '';
+  let notice = null;
+  if (notice_id) {
+    try {
+      notice = await noticeText(String(notice_id));
+    } catch (e) {
+      notice = null;
+    }
+    if (!notice && uploaded.length < 200) {
+      return res.status(404).json({ error: 'This tender is no longer in the current feed. Upload its documents to check it.' });
+    }
+  }
+  if (notice) {
+    tender_title = tender_title || notice.title;
+    tender_text = uploaded
+      ? `${notice.text}\n\n=== Tender documents added by the bidder ===\n${uploaded}`
+      : notice.text;
+  }
   if (!tender_text || typeof tender_text !== 'string' || tender_text.trim().length < 200) {
     return res.status(400).json({ error: 'Add the tender documents (at least a few paragraphs of text).' });
   }
+  const noticeOnly = Boolean(notice) && !uploaded;
 
   const tenderText = tender_text.slice(0, MAX_TENDER_CHARS);
   const offerText = typeof offer_text === 'string' ? offer_text.trim().slice(0, MAX_OFFER_CHARS) : '';
@@ -134,11 +159,16 @@ module.exports = async (req, res) => {
     const response = await client.messages.create({
       model: 'claude-sonnet-5-5',
       max_tokens: 5000,
-      messages: [{ role: 'user', content: buildPrompt(tenderText, offerText, tender_title) }],
+      messages: [{ role: 'user', content: buildPrompt(tenderText, offerText, tender_title, noticeOnly) }],
     });
     const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
     const result = normalise(extractJson(text), Boolean(offerText));
     result.truncated = truncated;
+    result.notice_only = noticeOnly;
+    if (notice) {
+      result.notice_url = notice.url || '';
+      result.document_url = notice.documentUrl || '';
+    }
     return res.status(200).json(result);
   } catch (err) {
     if (err instanceof Anthropic.APIError) {

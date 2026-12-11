@@ -513,6 +513,11 @@
   .bc-topnav .logo { color: #fff; font-weight: 600; margin-right: auto; font-size: 15px; }
   .bc-topnav .logo span { color: #60a5fa; }
   .bc-own { display: block; }
+  .bc-quick { display: flex; gap: 10px; align-items: center; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; font-size: 13px; color: var(--text-2); box-shadow: var(--shadow); }
+  .bc-spin { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--teal); border-radius: 50%; animation: bcspin 0.8s linear infinite; flex: none; }
+  @keyframes bcspin { to { transform: rotate(360deg); } }
+  .bc-quick-note { margin-top: 10px; font-size: 12px; padding: 8px 10px; border-radius: 6px; background: var(--blue-lt); color: #1e3a8a; }
+  .bc-quick-note a { color: #1d4ed8; }
   .bc-page h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
   .bc-page .lead { font-size: 13px; color: var(--text-2); margin-bottom: 18px; }
   @media (max-width: 860px) { .bc-grid { grid-template-columns: 1fr; } .bc-side { position: static; } }
@@ -551,6 +556,8 @@
         </div>
         <div class="bc-err" id="bc-err"></div>
       </div>
+
+      <div class="bc-quick" id="bc-quick" style="display:none"><span class="bc-spin"></span><span id="bc-quick-status"></span></div>
 
       <div class="bc-own-head" id="bc-own-head"></div>
 
@@ -607,6 +614,7 @@
 <script>
 const PARAMS = new URLSearchParams(window.location.search);
 const TOKEN = PARAMS.get('token') || '';
+const NOTICE_ID = PARAMS.get('id') || '';
 let BC = [];
 
 (function init() {
@@ -617,6 +625,23 @@ let BC = [];
     document.getElementById('back-dash').style.display = 'none';
   }
   const title = PARAMS.get('title'), url = PARAMS.get('url');
+  if (NOTICE_ID) {
+    // Results first, the upload form below for a deeper check.
+    const own = document.getElementById('bc-own');
+    own.parentNode.appendChild(own);
+    document.getElementById('bc-empty').style.display = 'none';
+    document.getElementById('bc-for-title').textContent = 'Deeper check: add the full tender documents';
+    document.getElementById('bc-for-meta').innerHTML = 'The quick check above uses the published notice. For a line-by-line check of the technical specification, or of your draft bid, download the tender documents'
+      + (url ? ' from <a href="' + esc(url) + '" target="_blank" rel="noopener">the tender page</a>' : '') + ' and add them here.';
+    document.getElementById('bc-tender-paste').placeholder = 'Optional: paste text from the tender documents';
+    document.getElementById('bc-own-btn').textContent = 'Run deeper check';
+    if (title) document.getElementById('bc-lead').textContent = title;
+    if (TOKEN || PARAMS.get('code')) {
+      document.getElementById('bc-quick').style.display = 'flex';
+      window.addEventListener('load', () => bcRunReal({ quick: true }));
+    }
+    return;
+  }
   if (title) {
     document.getElementById('bc-for-title').textContent = title;
     const meta = document.getElementById('bc-for-meta');
@@ -699,23 +724,29 @@ function bcError(msg) {
   e.textContent = msg; e.style.display = msg ? 'block' : 'none';
 }
 
-async function bcRunReal() {
+async function bcRunReal(opts) {
   const btn = document.getElementById('bc-own-btn'), prog = document.getElementById('bc-own-progress');
   bcError(''); bcReset();
   btn.disabled = true;
   try {
-    prog.textContent = 'Reading your documents…';
-    let tender = await filesToText(document.getElementById('bc-tender-files'));
-    const pasted = document.getElementById('bc-tender-paste').value.trim();
-    if (pasted) tender += (tender ? '\n\n' : '') + '=== Pasted text ===\n' + pasted;
-    const offer = await filesToText(document.getElementById('bc-offer-files'));
-    if (tender.replace(/\s+/g, ' ').length < 200) throw new Error('No readable tender text found. Upload a text-based PDF or paste the tender text.');
-
-    prog.textContent = offer ? 'Checking your draft offer against each requirement…' : 'Extracting every requirement from the tender…';
+    const quick = Boolean(opts && opts.quick);
+    let tender = '', offer = '';
+    if (!quick) {
+      prog.textContent = 'Reading your documents…';
+      tender = await filesToText(document.getElementById('bc-tender-files'));
+      const pasted = document.getElementById('bc-tender-paste').value.trim();
+      if (pasted) tender += (tender ? '\n\n' : '') + '=== Pasted text ===\n' + pasted;
+      offer = await filesToText(document.getElementById('bc-offer-files'));
+      if (!NOTICE_ID && tender.replace(/\s+/g, ' ').length < 200) throw new Error('No readable tender text found. Upload a text-based PDF or paste the tender text.');
+      if (NOTICE_ID && !tender.trim() && !offer.trim()) throw new Error('Add the tender documents or your draft offer for a deeper check.');
+    }
+    const status = quick ? document.getElementById('bc-quick-status') : prog;
+    status.textContent = quick ? 'Reading the published tender notice and listing every requirement… (20–60 seconds)'
+      : offer ? 'Checking your draft offer against each requirement…' : 'Extracting every requirement from the tender…';
     const resp = await fetch('/api/bid-check', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-dashboard-token': TOKEN, 'x-access-code': (document.getElementById('bc-code') || {}).value || '' },
-      body: JSON.stringify({ tender_text: tender, offer_text: offer }),
+      body: JSON.stringify(Object.assign({ tender_text: tender, offer_text: offer }, NOTICE_ID ? { notice_id: NOTICE_ID } : {})),
     });
     const data = await resp.json().catch(() => ({ error: 'The check timed out or failed. Try fewer or shorter documents.' }));
     if (!resp.ok) throw new Error(data.error || 'The check failed.');
@@ -733,13 +764,20 @@ async function bcRunReal() {
     head.innerHTML = `<div class="bc-tender-title">${esc(data.title || 'Your tender')}</div>
       <div class="bc-tender-meta">${[data.buyer, data.deadline ? 'Deadline: ' + data.deadline : ''].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ')}</div>
       <div class="bc-found" style="margin-top:8px">${esc(data.summary)}</div>
-      ${data.truncated ? '<div class="bc-src" style="margin-top:6px">Very long documents: only the first part was checked.</div>' : ''}`;
+      ${data.truncated ? '<div class="bc-src" style="margin-top:6px">Very long documents: only the first part was checked.</div>' : ''}
+      ${data.notice_only ? `<div class="bc-quick-note">Quick check from the published notice. The full tender documents may add requirements, especially the technical specification and forms.
+        ${data.document_url ? ` <a href="${esc(data.document_url)}" target="_blank" rel="noopener">Get the tender documents</a>` : data.notice_url ? ` <a href="${esc(data.notice_url)}" target="_blank" rel="noopener">Open the tender notice</a>` : ''} and add them below for a deeper check.</div>` : ''}`;
     head.classList.add('show');
     bcRender();
-    prog.textContent = data.with_offer ? 'Check complete. Fix the items in red before submitting.' : 'Checklist ready. Tick items off as you prepare them.';
+    status.textContent = data.with_offer ? 'Check complete. Fix the items in red before submitting.' : 'Checklist ready. Tick items off as you prepare them.';
+    if (quick) document.getElementById('bc-quick').style.display = 'none';
   } catch (err) {
-    bcError(err.message);
-    prog.textContent = 'Usually takes 20–60 seconds. Documents are not stored.';
+    if (opts && opts.quick) {
+      document.getElementById('bc-quick-status').textContent = err.message + ' You can still upload the tender documents below.';
+    } else {
+      bcError(err.message);
+      prog.textContent = 'Usually takes 20–60 seconds. Documents are not stored.';
+    }
   } finally {
     btn.disabled = false;
   }

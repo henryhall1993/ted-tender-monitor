@@ -280,7 +280,7 @@ function deadlineBadge(d) {
 
 let TOKEN = '';
 function bidCheckHref(t) {
-  const q = new URLSearchParams({ token: TOKEN, title: t.original_title || '', url: t.tender_url || '' });
+  const q = new URLSearchParams({ token: TOKEN, id: t.notice_id || '', title: t.original_title || '', url: t.tender_url || '' });
   return 'bid-check.html?' + q.toString();
 }
 
