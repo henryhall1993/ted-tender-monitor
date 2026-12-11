@@ -47,6 +47,9 @@
   .msg { display:none; padding:10px 12px; border-radius:8px; font-size:13px; margin:10px 0; }
   .msg.err { display:block; background:var(--red-lt); color:#991b1b; } .msg.ok { display:block; background:var(--green-lt); color:#166534; }
   .empty { color:var(--text-2); font-size:13px; padding:8px 0; }
+  .renew { background:var(--amber-lt); border:1px solid #fcd34d; border-radius:10px; padding:12px 14px; font-size:13px; margin-bottom:14px; }
+  .renew.bad { background:var(--red-lt); border-color:#fca5a5; }
+  .renew ul { margin:6px 0 0 18px; }
   .error-state { display:none; text-align:center; padding:60px 20px; }
   @media (max-width:720px) { .grid { grid-template-columns:1fr; } }
 </style>
@@ -60,6 +63,7 @@
   <h1>Regulatory register</h1>
   <div class="lead" id="lead"></div>
   <div class="msg" id="msg"></div>
+  <div id="renewals"></div>
 
   <!-- Manufacturer: products -->
   <div id="mfr" style="display:none">
@@ -174,7 +178,23 @@ function docTable(docs, withProduct, emptyText) {
   return `<table><thead><tr><th>Document</th><th>Number</th><th>Issued by</th><th>Validity</th><th></th></tr></thead><tbody>${docs.map(d => docRow(d, withProduct)).join('')}</tbody></table>`;
 }
 
+function renderRenewals() {
+  const soon = DATA.documents.filter(d => d.expires_on && (Date.parse(d.expires_on) - Date.parse(today())) / 864e5 <= 90)
+    .sort((a, b) => a.expires_on.localeCompare(b.expires_on));
+  const box = document.getElementById('renewals');
+  if (!soon.length) { box.innerHTML = ''; return; }
+  const expired = soon.some(d => d.expires_on < today());
+  const name = d => {
+    const p = d.product_id ? (DATA.products.find(x => x.id === d.product_id) || {}).name : '';
+    return (DOC_TYPES[d.doc_type] || d.doc_type) + (d.market ? ' in ' + MARKETS[d.market] : '') + (p ? ' for ' + p : '');
+  };
+  box.innerHTML = `<div class="renew ${expired ? 'bad' : ''}"><strong>${soon.length} document${soon.length === 1 ? '' : 's'} due for renewal within 90 days.</strong>
+    We email reminders at 90, 60 and 30 days and on expiry. Update the expiry date here once renewed.
+    <ul>${soon.map(d => `<li>${esc(name(d))}: ${expiryPill(d)}</li>`).join('')}</ul></div>`;
+}
+
 function render() {
+  renderRenewals();
   document.getElementById('page').style.display = '';
   const isMfr = DATA.type === 'manufacturer';
   document.getElementById('lead').textContent = isMfr
