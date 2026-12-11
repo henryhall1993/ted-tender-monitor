@@ -1,5 +1,7 @@
 const { findProfile } = require('./_supabase');
 const { matchTenders } = require('../shared/match');
+const { loadOwnerData } = require('./_register');
+const { readiness, bestProduct } = require('../shared/readiness');
 
 // GET /api/matches?token=...
 // Returns the profile behind a private dashboard link and its matching open tenders.
@@ -35,6 +37,29 @@ module.exports = async (req, res) => {
     return res.status(502).json({ error: err.message });
   }
   const matches = matchTenders(tenders, { ...profile, type });
+
+  // Regulatory readiness badge for each tender in a covered market.
+  let register = null;
+  try {
+    register = await loadOwnerData(type, profile);
+  } catch (e) {
+    register = null; // register tables not set up yet: no badges
+  }
+  if (register) {
+    for (const t of matches) {
+      const product = type === 'manufacturer' ? bestProduct(register.products, t) : null;
+      const r = readiness({
+        country: t.country, deadline: t.deadline, product,
+        mfrDocs: type === 'manufacturer' ? register.documents : null,
+        distDocs: type === 'distributor' ? register.documents : null,
+        perspective: type,
+      });
+      if (r.covered) {
+        const own = r[type].summary;
+        t.readiness = { market: r.market, status: own.status, gaps: own.gaps, needs_products: type === 'manufacturer' && !product };
+      }
+    }
+  }
   return res.status(200).json({
     type,
     profile: {
@@ -46,6 +71,7 @@ module.exports = async (req, res) => {
       plan: profile.plan || profile.subscription_status || '',
     },
     total_open: tenders.length,
+    register_ready: Boolean(register),
     matches,
   });
 };

@@ -145,6 +145,10 @@
   .bc-link { font-size: 13px; font-weight: 600; color: #fff; background: #0d9488; padding: 6px 12px; border-radius: 6px; text-decoration: none; }
   .bc-link:hover { background: #0f766e; }
   .match-terms { font-size: 12px; color: #64748b; margin-top: 6px; }
+  .reg-pill { display:inline-block; font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }
+  .reg-ready { background:#dcfce7; color:#166534; } .reg-gaps { background:#fee2e2; color:#991b1b; }
+  .reg-expiring { background:#fef3c7; color:#92400e; } .reg-none { background:#f1f5f9; color:#475569; }
+  .reg-link { font-size:13px; font-weight:600; color:#0d9488; text-decoration:none; }
   .tender-link {
     display: inline-block;
     font-size: 13px; font-weight: 500;
@@ -181,6 +185,7 @@
 <nav class="nav">
   <a href="index.html" class="nav-logo">Med<span>Tender</span>Watch</a>
   <a id="nav-bidcheck" href="bid-check.html" class="nav-link">Bid check</a>
+  <a id="nav-register" href="register.html" class="nav-link">Regulatory register</a>
   <a href="index.html" class="nav-link">← Back to site</a>
 </nav>
 
@@ -279,6 +284,19 @@ function deadlineBadge(d) {
 }
 
 let TOKEN = '';
+function regBadge(t) {
+  const r = t.readiness;
+  if (!r) return '';
+  if (r.needs_products) return '<span class="reg-pill reg-none">Regulatory: add your products</span>';
+  if (r.status === 'ready') return '<span class="reg-pill reg-ready">Regulatory: ready</span>';
+  if (r.status === 'expiring') return '<span class="reg-pill reg-expiring">Regulatory: expiring</span>';
+  if (r.status === 'specialist') return '<span class="reg-pill reg-gaps">Regulatory: specialist needed</span>';
+  return `<span class="reg-pill reg-gaps">Regulatory: ${r.gaps} gap${r.gaps === 1 ? '' : 's'}</span>`;
+}
+function regLink(t) {
+  if (!t.readiness || !TOKEN) return '';
+  return `<a class="reg-link" href="readiness.html?${new URLSearchParams({ token: TOKEN, id: t.notice_id || '' })}">Regulatory checklist →</a>`;
+}
 function bidCheckHref(t) {
   const q = new URLSearchParams({ token: TOKEN, id: t.notice_id || '', title: t.original_title || '', url: t.tender_url || '' });
   return 'bid-check.html?' + q.toString();
@@ -304,6 +322,7 @@ function renderTender(t) {
       <div class="tender-meta">
         ${country ? `<span class="meta-pill pill-country">${escapeHtml(country)}</span>` : ''}
         ${deadlineBadge(t.deadline)}
+        ${regBadge(t)}
         ${value ? `<span class="meta-pill pill-value">${escapeHtml(value)}</span>` : ''}
       </div>
       ${summary ? `<div class="tender-summary">${escapeHtml(summary)}</div>` : ''}
@@ -311,6 +330,7 @@ function renderTender(t) {
       <div class="tender-actions">
         ${t.tender_url ? `<a class="tender-link" href="${escapeHtml(t.tender_url)}" target="_blank" rel="noopener">View tender →</a>` : ''}
         <a class="bc-link" href="${bidCheckHref(t)}">Check this tender</a>
+        ${regLink(t)}
       </div>
     </div>`;
 }
@@ -319,6 +339,7 @@ async function init() {
   const token = new URLSearchParams(window.location.search).get('token');
   TOKEN = token || '';
   if (token) document.getElementById('nav-bidcheck').href = 'bid-check.html?token=' + encodeURIComponent(token);
+  if (token) document.getElementById('nav-register').href = 'register.html?token=' + encodeURIComponent(token);
   if (!token) {
     showError();
     return;

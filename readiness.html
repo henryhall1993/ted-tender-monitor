@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regulatory readiness — MedTender Watch</title>
+<style>
+  :root {
+    --navy:#0f1f3d; --blue:#2563eb; --blue-lt:#dbeafe; --teal:#0d9488; --teal-lt:#ccfbf1;
+    --green:#16a34a; --green-lt:#dcfce7; --amber:#d97706; --amber-lt:#fef3c7; --red:#dc2626; --red-lt:#fee2e2;
+    --border:#e2e8f0; --bg:#f8fafc; --white:#fff; --text:#0f172a; --text-2:#475569; --text-3:#94a3b8;
+    --sans:'Inter',system-ui,sans-serif; --radius:12px; --shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:var(--sans); background:var(--bg); color:var(--text); }
+  .nav { background:var(--navy); color:#fff; padding:12px 24px; display:flex; gap:16px; align-items:center; }
+  .nav .logo { color:#fff; font-weight:700; text-decoration:none; margin-right:auto; }
+  .nav .logo span { color:#60a5fa; }
+  .nav a.link { color:#cbd5e1; font-size:13px; text-decoration:none; }
+  .page { max-width:980px; margin:0 auto; padding:28px 20px 80px; }
+  .eyebrow { font-size:12px; color:var(--text-3); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+  h1 { font-size:21px; font-weight:600; margin:4px 0 6px; line-height:1.35; }
+  .meta { font-size:13px; color:var(--text-2); }
+  .meta a { color:var(--blue); }
+  .bar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:18px 0 6px; }
+  select { font:inherit; font-size:13px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; }
+  .banner { background:var(--blue-lt); color:#1e3a8a; border-radius:10px; padding:12px 14px; font-size:13px; margin:14px 0; }
+  .banner a { color:#1d4ed8; font-weight:600; }
+  .section { background:var(--white); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); margin-top:18px; overflow:hidden; }
+  .sec-head { padding:16px 18px; border-bottom:1px solid var(--border); display:flex; gap:12px; align-items:center; }
+  .sec-title { font-weight:600; font-size:16px; }
+  .sec-sub { font-size:12px; color:var(--text-2); margin-top:2px; }
+  .grow { flex:1; }
+  .score { font-size:13px; font-weight:600; padding:5px 10px; border-radius:999px; white-space:nowrap; }
+  .s-ready { background:var(--green-lt); color:#166534; } .s-gaps { background:var(--red-lt); color:#991b1b; }
+  .s-expiring { background:var(--amber-lt); color:#92400e; } .s-specialist { background:var(--red-lt); color:#991b1b; }
+  .s-aware { background:#f1f5f9; color:var(--text-2); }
+  .item { display:grid; grid-template-columns:110px 1fr; gap:14px; padding:14px 18px; border-bottom:1px solid var(--border); }
+  .item:last-child { border-bottom:none; }
+  .st { font-size:11px; font-weight:700; padding:4px 8px; border-radius:6px; text-align:center; align-self:start; text-transform:uppercase; letter-spacing:.03em; }
+  .st-ok, .st-info { background:var(--green-lt); color:#166534; } .st-expiring { background:var(--amber-lt); color:#92400e; }
+  .st-check, .st-confirm { background:var(--blue-lt); color:#1e40af; } .st-missing, .st-expired, .st-specialist { background:var(--red-lt); color:#991b1b; }
+  .st-other_party { background:#f1f5f9; color:var(--text-2); }
+  .req { font-weight:600; font-size:14px; }
+  .tag { font-size:10px; font-weight:600; color:var(--text-3); border:1px solid var(--border); border-radius:4px; padding:1px 5px; margin-left:6px; vertical-align:middle; }
+  .detail { font-size:13px; color:var(--text-2); margin-top:4px; line-height:1.45; }
+  .evidence { font-size:12px; margin-top:6px; color:var(--text); }
+  .note { font-size:12px; margin-top:6px; color:#1e3a8a; }
+  .src { font-size:11px; color:var(--text-3); margin-top:6px; }
+  .src a { color:var(--text-3); }
+  .action { display:inline-block; margin-top:8px; font-size:12px; font-weight:600; color:#fff; background:var(--teal); padding:5px 10px; border-radius:6px; text-decoration:none; }
+  .uncovered { text-align:center; padding:40px 20px; color:var(--text-2); }
+  .foot { font-size:12px; color:var(--text-3); margin-top:24px; line-height:1.5; }
+  .error-state { display:none; text-align:center; padding:60px 20px; }
+  @media (max-width:640px) { .item { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="logo" href="index.html">Med<span>Tender</span>Watch</a>
+  <a class="link" id="nav-register" href="#">Regulatory register</a>
+  <a class="link" id="nav-dash" href="#">← My dashboard</a>
+</nav>
+<div class="page" id="page" style="display:none">
+  <div class="eyebrow">Regulatory readiness</div>
+  <h1 id="t-title"></h1>
+  <div class="meta" id="t-meta"></div>
+  <div class="bar" id="product-bar" style="display:none">
+    <label for="product" class="meta">Checking product:</label><select id="product" onchange="changeProduct()"></select>
+  </div>
+  <div id="banner"></div>
+  <div id="sections"></div>
+  <div class="foot">Guidance compiled from public sources, not legal advice. Each item links to its source and shows when it was last checked. Confirm anything unclear with a regulatory specialist before you bid.</div>
+</div>
+<div class="error-state" id="error-state"><h2>We couldn't load this checklist</h2><p class="meta" id="error-text" style="margin-top:10px">Open it from your dashboard link.</p></div>
+
+<script>
+const Q = new URLSearchParams(location.search);
+const TOKEN = Q.get('token') || '', ID = Q.get('id') || '';
+const STATUS = { ok: 'Ready', info: 'Covered', expiring: 'Expiring', expired: 'Expired', missing: 'Missing', check: 'Check', confirm: 'Confirm', specialist: 'Specialist', other_party: 'Their side' };
+const DOC_FOR = { 'eu-doc': 'eu_doc', 'eu-quality': 'iso9001' };
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DATA = null;
+
+function actionLink(item, own) {
+  if (!own) return '';
+  const base = `register.html?token=${encodeURIComponent(TOKEN)}`;
+  const productId = DATA.product ? DATA.product.id : '';
+  if (['missing', 'expired', 'expiring'].includes(item.status)) {
+    if (item.id.endsWith('-weee')) return `<a class="action" href="${base}&add=weee_registration&market=${item.market}">Add registration</a>`;
+    if (item.id.endsWith('-batteries')) return `<a class="action" href="${base}&add=battery_registration&market=${item.market}">Add registration</a>`;
+    if (item.id.endsWith('-packaging')) return `<a class="action" href="${base}&add=packaging_registration&market=${item.market}">Add registration</a>`;
+    if (DOC_FOR[item.id]) return `<a class="action" href="${base}&add=${DOC_FOR[item.id]}${item.id === 'eu-doc' ? '&product=' + productId : ''}">${item.status === 'missing' ? 'Add document' : 'Update document'}</a>`;
+    if (item.id === 'eu-export' || item.id.endsWith('-language')) return `<a class="action" href="${base}">Update product details</a>`;
+  }
+  return '';
+}
+
+function itemHtml(item, own) {
+  const doc = item.doc ? `<div class="evidence">On file: ${esc(item.doc.number || 'document')}${item.doc.issuer ? ' · ' + esc(item.doc.issuer) : ''}${item.doc.expires_on ? ' · valid to ' + esc(item.doc.expires_on) : ''}</div>` : '';
+  const value = item.value ? `<div class="evidence">On file: ${esc(item.value)}</div>` : '';
+  return `<div class="item"><div class="st st-${item.status}">${STATUS[item.status] || item.status}</div><div>
+    <div class="req">${esc(item.requirement)}${item.tender ? '<span class="tag">TENDER PROOF</span>' : ''}${item.conditional ? '<span class="tag">IF IT HAS BATTERIES</span>' : ''}</div>
+    <div class="detail">${esc(item.detail)}</div>${doc}${value}
+    ${item.note ? `<div class="note">${esc(item.note)}</div>` : ''}
+    <div class="src">${esc(item.authority)} · Renewal: ${esc(item.renewal)} · <a href="${esc(item.source)}" target="_blank" rel="noopener">Source</a>, checked ${esc(item.checked)}</div>
+    ${actionLink(item, own)}</div></div>`;
+}
+
+function scoreHtml(summary, own) {
+  if (!own) return '<span class="score s-aware">For awareness</span>';
+  if (summary.status === 'ready') return `<span class="score s-ready">Ready to bid</span>`;
+  if (summary.status === 'specialist') return `<span class="score s-specialist">Needs a specialist</span>`;
+  if (summary.status === 'expiring') return `<span class="score s-expiring">${summary.expiring} expiring</span>`;
+  return `<span class="score s-gaps">${summary.gaps} gap${summary.gaps === 1 ? '' : 's'} to close</span>`;
+}
+
+function section(side, own) {
+  const s = DATA.readiness[side];
+  const titles = {
+    manufacturer: own ? 'Your checklist (manufacturer)' : "The manufacturer's checklist",
+    distributor: own ? 'Your checklist (distributor and importer)' : "Your distributor's checklist",
+  };
+  const subs = {
+    manufacturer: 'CE marking, export classification, local-language manuals and the proof tenders ask for.',
+    distributor: 'National registrations the importing distributor holds in ' + DATA.readiness.market_name + '.',
+  };
+  return `<div class="section"><div class="sec-head"><div class="grow"><div class="sec-title">${titles[side]}</div><div class="sec-sub">${subs[side]}</div></div>${scoreHtml(s.summary, own)}</div>
+    ${s.items.map(i => itemHtml(i, own)).join('')}</div>`;
+}
+
+function render() {
+  const t = DATA.tender;
+  document.getElementById('page').style.display = '';
+  document.getElementById('t-title').textContent = t.title;
+  document.getElementById('t-meta').innerHTML = [t.country, t.deadline ? 'Deadline ' + esc(String(t.deadline).slice(0, 10)) : '', t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">View tender</a>` : ''].filter(Boolean).join(' · ');
+  const isMfr = DATA.type === 'manufacturer';
+  document.getElementById('nav-dash').href = `${isMfr ? 'dashboard.html' : 'distributor-dashboard.html'}?token=${encodeURIComponent(TOKEN)}`;
+  document.getElementById('nav-register').href = `register.html?token=${encodeURIComponent(TOKEN)}`;
+
+  const banner = document.getElementById('banner');
+  const sections = document.getElementById('sections');
+  if (!DATA.readiness.covered) {
+    banner.innerHTML = '';
+    sections.innerHTML = `<div class="section uncovered">Regulatory checklists cover Czechia, Poland, Hungary and Romania for now. More countries are coming.</div>`;
+    return;
+  }
+  if (isMfr) {
+    const bar = document.getElementById('product-bar');
+    if (DATA.products.length) {
+      bar.style.display = '';
+      document.getElementById('product').innerHTML = DATA.products.map(p => `<option value="${p.id}" ${DATA.product && DATA.product.id === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+      banner.innerHTML = '';
+    } else {
+      banner.innerHTML = `<div class="banner">Add your products to the <a href="register.html?token=${encodeURIComponent(TOKEN)}&addproduct=1">regulatory register</a> to check them against this tender. Until then the checklist shows every requirement as missing.</div>`;
+    }
+    sections.innerHTML = section('manufacturer', true) + section('distributor', false);
+  } else {
+    banner.innerHTML = `<div class="banner">The manufacturer's side depends on the product offered. Ask the manufacturer for their declaration of conformity and quality certificate together with the authorisation letter.</div>`;
+    sections.innerHTML = section('distributor', true) + section('manufacturer', false);
+  }
+}
+
+function changeProduct() {
+  const p = document.getElementById('product').value;
+  location.search = new URLSearchParams({ token: TOKEN, id: ID, product: p }).toString();
+}
+
+(async function init() {
+  if (!TOKEN || !ID) { document.getElementById('error-state').style.display = 'block'; return; }
+  try {
+    const params = new URLSearchParams({ token: TOKEN, id: ID });
+    if (Q.get('product')) params.set('product', Q.get('product'));
+    const r = await fetch('/api/readiness?' + params.toString());
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Could not load the checklist.');
+    DATA = j;
+    render();
+  } catch (e) {
+    document.getElementById('error-text').textContent = e.message;
+    document.getElementById('error-state').style.display = 'block';
+  }
+})();
+</script>
+</body>
+</html>
