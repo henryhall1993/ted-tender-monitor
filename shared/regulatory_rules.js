@@ -50,6 +50,54 @@ const SRC = {
   pl: 'https://revvity.com/policies/weee-poland',
   hu: 'https://faolex.fao.org/en/documents/LEX-FAOC246867/government-decree-no-80-2023-iii-14-on-the-detailed-rules-fo-hun-2023',
   ro: 'https://lappa.org/?p=30969',
+  czPkg: 'https://lappa.org/guides/epr/czech-republic-epr/',
+  czIspop: 'https://www.mzp.gov.cz/system/files/2025-03/OODP-vybrane_ukazatele_elektrozarizeni_2022-20240422.pdf',
+  plFee: 'https://eli.gov.pl/eli/DU/2024/1901/ogl/pol/pdf',
+  plDates: 'https://www.roedl.pl/en/good-to-know/good-to-know/environmental-protection-law/upcoming-bdo-and-kobize-deadlines',
+  huEpr: 'https://kpmg.com/hu/en/insights/2023/06/taxalert-2023-06-08.html',
+  huFees: 'https://www.forvismazars.com/hu/en/insights/newsletters/tax-newsletters-2025/significant-increase-in-epr-fees',
+  roAgency: 'https://regsurance.com/romania-extended-producer-responsibility-epr-service-guide-registration-data-reporting/',
+  roAfm: 'https://www.ecotic.ro/en/I-am-a-manufacturer/',
+};
+
+// Country detail from the fees and reporting check (11 Dec 2026). Guidance only.
+const COUNTRY = {
+  CZ: {
+    weeeAuthority: 'Ministry of the Environment list of EEE producers (Act 542/2020); a collective scheme usually enters you on the list. Enforced by the Czech Environmental Inspectorate.',
+    weeeRenewal: 'Annual report through ISPOP by 31 March (the collective scheme files it for members; members report volumes to the scheme). WEEE take-back fee shown separately on invoices.',
+    weeeSource: SRC.czIspop,
+    batteryRenewal: 'Same list and annual report as electrical equipment, through a battery collective scheme.',
+    packagingAuthority: 'Packaging list of the Ministry of the Environment, usually through EKO-KOM (one-off sign-up fee about EUR 66)',
+    packagingRenewal: 'Quarterly reports to EKO-KOM within 30 days of each quarter; small-volume producers may qualify for exemptions.',
+    packagingSource: SRC.czPkg,
+  },
+  PL: {
+    weeeAuthority: 'BDO register at the regional marshal office (WEEE Act of 11 Sept 2015) plus a recovery organisation. Foreign makers selling direct need a Polish authorised representative.',
+    weeeRenewal: 'BDO annual fee by 28 February (PLN 200 micro-enterprises, PLN 800 others; the same amount again as the one-off registration fee). Annual equipment report in BDO in March. The BDO number must appear on invoices and documents.',
+    weeeSource: SRC.plFee,
+    batteryRenewal: 'Same BDO entry and annual fee; quarterly reports to the take-back scheme and an annual report by 15 March.',
+    packagingAuthority: 'BDO register (packaging section) and a recovery organisation',
+    packagingRenewal: 'Annual packaging report and any product fee by 15 March; one BDO annual fee covers all product types.',
+    packagingSource: SRC.plDates,
+  },
+  HU: {
+    weeeAuthority: 'Registration with the national waste authority (OKIR portal) and the MOHU partner portal before first sale (Government Decree 80/2023). Foreign sellers need a Hungarian authorised representative.',
+    weeeRenewal: 'Quarterly EPR data by the 20th day after each quarter; pay the MOHU invoice within 15 days. EPR fees rose sharply from 1 Oct 2025; fines have applied since April 2025.',
+    weeeSource: SRC.huEpr,
+    batteryRenewal: 'Same quarterly EPR data and MOHU fee as electrical equipment.',
+    packagingAuthority: 'National waste authority and MOHU (same EPR registration)',
+    packagingRenewal: 'Quarterly EPR data by the 20th day after each quarter; MOHU invoices the fee.',
+    packagingSource: SRC.huFees,
+  },
+  RO: {
+    weeeAuthority: 'National register of EEE producers, now run by ANMAP (which replaced ANPM on 3 April 2025), plus a collective organisation. Foreign companies register through a Romanian representative.',
+    weeeRenewal: 'A registration number for each product type, given to every sales channel. Monthly declarations to the Environment Fund (AFM) by the 25th; a 2 lei per kg contribution on any shortfall against collection targets.',
+    weeeSource: SRC.roAfm,
+    batteryRenewal: 'Separate battery registration number from ANMAP; monthly AFM declarations.',
+    packagingAuthority: 'Environment Fund (AFM) registration and a licensed packaging organisation (OIREP); annual data to ANMAP',
+    packagingRenewal: 'Monthly AFM declaration by the 25th; annual packaging data to ANMAP.',
+    packagingSource: SRC.roAgency,
+  },
 };
 
 const EU_RULES = [
@@ -90,12 +138,7 @@ const EU_RULES = [
 function countryRules(cc) {
   const m = MARKETS[cc];
   const src = SRC[cc.toLowerCase()];
-  const weeeAuthority = {
-    CZ: 'Ministry of the Environment list of producers (Act 542/2020), usually through a collective scheme',
-    PL: 'BDO database (bdo.mos.gov.pl) and a recovery organisation (WEEE Act of 11 Sept 2015)',
-    HU: 'National waste authority register and MOHU (Government Decree 80/2023)',
-    RO: 'ANPM National Register of EEE Producers, with reports to AFM (GEO 5/2015)',
-  }[cc];
+  const c = COUNTRY[cc];
   return [
     R({ id: `${cc}-language`, market: cc, holder: 'manufacturer', applies: 'all', kind: 'product', field: 'manual_languages', value: m.language,
       requirement: `Instructions and safety information in ${m.languageName}`,
@@ -104,15 +147,15 @@ function countryRules(cc) {
     R({ id: `${cc}-weee`, market: cc, holder: 'distributor', applies: 'all', kind: 'document', evidence: ['weee_registration'],
       requirement: `Electronic-waste (WEEE) producer registration in ${m.name}`,
       detail: 'The importing distributor counts as producer. A manufacturer selling direct must appoint a local authorised representative instead.',
-      renewal: 'Periodic reporting; keep the registration active.', authority: weeeAuthority, source: src }),
+      renewal: c.weeeRenewal, authority: c.weeeAuthority, source: c.weeeSource || src }),
     R({ id: `${cc}-batteries`, market: cc, holder: 'distributor', applies: 'batteries', kind: 'document', evidence: ['battery_registration'],
       requirement: `Battery producer registration in ${m.name}`,
       detail: 'Needed when the instrument contains batteries (EU Batteries Regulation, since 18 Aug 2025).',
-      renewal: 'Periodic reporting.', authority: 'National battery register', source: SRC.batteries }),
+      renewal: c.batteryRenewal, authority: 'National battery register (EU Batteries Regulation 2023/1542)', source: SRC.batteries }),
     R({ id: `${cc}-packaging`, market: cc, holder: 'distributor', applies: 'all', kind: 'document', evidence: ['packaging_registration'],
       requirement: `Packaging producer registration in ${m.name}`,
       detail: 'The first business to supply packaged goods in the country registers (EU packaging regulation, from 12 Aug 2026).',
-      renewal: 'Periodic reporting.', authority: 'National packaging register', source: SRC.ppwr }),
+      renewal: c.packagingRenewal, authority: c.packagingAuthority, source: c.packagingSource }),
   ];
 }
 
