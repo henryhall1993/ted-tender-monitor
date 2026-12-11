@@ -96,3 +96,11 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           ALERT_FROM: ${{ vars.ALERT_FROM }}
         run: node scripts/send_alerts.js /tmp/tenders_prev.json results/tenders.json
+
+      - name: Send renewal reminders
+        continue-on-error: true
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_FROM: ${{ vars.ALERT_FROM }}
+        run: node scripts/send_renewals.js results/tenders.json
