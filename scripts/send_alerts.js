@@ -50,7 +50,7 @@ function buildEmail(type, profile, matches) {
 
   const rows = listed.map((t) => {
     const check = type === 'distributor'
-      ? ` · <a href="${SITE_URL}/bid-check.html?${new URLSearchParams({ token: profile.dashboard_token, title: t.original_title || '', url: t.tender_url || '' })}">Check this tender</a>`
+      ? ` · <a href="${SITE_URL}/bid-check.html?${new URLSearchParams({ token: profile.dashboard_token, id: t.notice_id || '', title: t.original_title || '', url: t.tender_url || '' })}">Check this tender</a>`
       : '';
     return `<tr><td style="padding:10px 0;border-bottom:1px solid #e2e8f0">
       <div style="font-weight:600;font-size:14px">${esc(t.original_title)}</div>
