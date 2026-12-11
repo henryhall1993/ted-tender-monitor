@@ -151,4 +151,4 @@ async function noticeText(noticeId) {
   return { text, title: t.original_title, url: t.tender_url, documentUrl: fetched.documentUrl, source: t.source };
 }
 
-module.exports = { noticeText, pick, storedText, clean };
+module.exports = { noticeText, findTender, pick, storedText, clean };

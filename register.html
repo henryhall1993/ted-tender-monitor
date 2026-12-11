@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regulatory register — MedTender Watch</title>
+<style>
+  :root {
+    --navy:#0f1f3d; --blue:#2563eb; --blue-lt:#dbeafe; --teal:#0d9488; --teal-lt:#ccfbf1;
+    --green:#16a34a; --green-lt:#dcfce7; --amber:#d97706; --amber-lt:#fef3c7; --red:#dc2626; --red-lt:#fee2e2;
+    --border:#e2e8f0; --bg:#f8fafc; --white:#fff; --text:#0f172a; --text-2:#475569; --text-3:#94a3b8;
+    --sans:'Inter',system-ui,sans-serif; --radius:12px; --shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:var(--sans); background:var(--bg); color:var(--text); }
+  .nav { background:var(--navy); color:#fff; padding:12px 24px; display:flex; gap:16px; align-items:center; }
+  .nav .logo { color:#fff; font-weight:700; text-decoration:none; margin-right:auto; }
+  .nav .logo span { color:#60a5fa; }
+  .nav a.link { color:#cbd5e1; font-size:13px; text-decoration:none; }
+  .page { max-width:1040px; margin:0 auto; padding:28px 20px 80px; }
+  h1 { font-size:24px; font-weight:600; }
+  .lead { color:var(--text-2); font-size:14px; margin:6px 0 22px; max-width:760px; line-height:1.5; }
+  h2 { font-size:17px; font-weight:600; margin:28px 0 10px; }
+  .hint { font-size:12px; color:var(--text-3); }
+  .card { background:var(--white); border:1px solid var(--border); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow); margin-bottom:12px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .grow { flex:1; }
+  .pname { font-weight:600; font-size:15px; }
+  .meta { font-size:12px; color:var(--text-2); margin-top:4px; }
+  .pill { display:inline-block; font-size:11px; font-weight:600; padding:3px 8px; border-radius:999px; }
+  .p-ok { background:var(--green-lt); color:#166534; } .p-soon { background:var(--amber-lt); color:#92400e; }
+  .p-bad { background:var(--red-lt); color:#991b1b; } .p-none { background:#f1f5f9; color:var(--text-2); }
+  .btn { font-family:inherit; font-size:13px; padding:7px 12px; border-radius:8px; border:1px solid var(--border); background:#fff; cursor:pointer; color:var(--text); }
+  .btn:hover { background:#f1f5f9; }
+  .btn-primary { background:var(--teal); border-color:var(--teal); color:#fff; }
+  .btn-primary:hover { background:#0f766e; }
+  .btn-link { border:none; background:none; color:var(--blue); padding:4px 6px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:10px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-3); font-weight:600; }
+  .panel { display:none; background:var(--white); border:2px solid var(--teal); border-radius:var(--radius); padding:18px; margin:12px 0; }
+  .panel.show { display:block; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  label { display:block; font-size:12px; font-weight:600; margin-bottom:4px; }
+  input[type=text], input[type=date], select, textarea { width:100%; font:inherit; font-size:13px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; }
+  .checks label { display:inline-flex; gap:6px; font-weight:400; margin-right:14px; align-items:center; }
+  .msg { display:none; padding:10px 12px; border-radius:8px; font-size:13px; margin:10px 0; }
+  .msg.err { display:block; background:var(--red-lt); color:#991b1b; } .msg.ok { display:block; background:var(--green-lt); color:#166534; }
+  .empty { color:var(--text-2); font-size:13px; padding:8px 0; }
+  .error-state { display:none; text-align:center; padding:60px 20px; }
+  @media (max-width:720px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="logo" href="index.html">Med<span>Tender</span>Watch</a>
+  <a class="link" id="nav-dash" href="#">← My dashboard</a>
+</nav>
+<div class="page" id="page" style="display:none">
+  <h1>Regulatory register</h1>
+  <div class="lead" id="lead"></div>
+  <div class="msg" id="msg"></div>
+
+  <!-- Manufacturer: products -->
+  <div id="mfr" style="display:none">
+    <div class="row"><h2 class="grow">Products</h2><button class="btn btn-primary" onclick="openProduct()">Add product</button></div>
+    <div class="hint">Each product's declaration of conformity, export class and manual languages feed the checklist for every matching tender.</div>
+    <div class="panel" id="product-panel">
+      <div class="grid">
+        <div><label for="p-name">Product name *</label><input type="text" id="p-name" placeholder="e.g. NanoBrook Omni"></div>
+        <div><label for="p-model">Model</label><input type="text" id="p-model"></div>
+        <div><label for="p-category">Category</label><input type="text" id="p-category" placeholder="e.g. particle size and zeta potential analyser"></div>
+        <div><label for="p-use">Intended use</label>
+          <select id="p-use">
+            <option value="research">Research use only</option>
+            <option value="general_lab">General laboratory use</option>
+            <option value="diagnostic">Diagnostic (in vitro diagnostic device)</option>
+            <option value="medical">Medical device</option>
+          </select></div>
+        <div><label for="p-eccn">US export classification</label><input type="text" id="p-eccn" placeholder="EAR99 or ECCN, e.g. 3A999"></div>
+        <div><label for="p-standards">Standards cited in the declaration</label><input type="text" id="p-standards" placeholder="e.g. EN 61010-1, EN 61326-1"></div>
+      </div>
+      <div style="margin-top:12px" class="checks">
+        <label><input type="checkbox" id="p-batt"> Contains batteries</label>
+        <label><input type="checkbox" id="p-radio"> Has Wi-Fi, Bluetooth or other radio</label>
+      </div>
+      <div style="margin-top:12px"><label>Manuals and safety information available in</label>
+        <div class="checks" id="p-langs"></div></div>
+      <div class="row" style="margin-top:14px"><button class="btn btn-primary" onclick="saveProduct()">Save product</button><button class="btn" onclick="closePanels()">Cancel</button></div>
+    </div>
+    <div id="product-list"></div>
+
+    <div class="row"><h2 class="grow">Company certificates</h2><button class="btn" onclick="openDoc({})">Add certificate</button></div>
+    <div class="hint">ISO 9001 or ISO 13485 certificates, and an EU authorised representative mandate if you have one.</div>
+    <div class="card" id="company-docs"></div>
+  </div>
+
+  <!-- Distributor: national registrations -->
+  <div id="dst" style="display:none">
+    <h2>National registrations</h2>
+    <div class="hint">As the importer, you hold these in each country you sell in. Countries covered so far: Czechia, Poland, Hungary and Romania.</div>
+    <div class="card" id="reg-table"></div>
+    <div class="row"><h2 class="grow">Other documents</h2><button class="btn" onclick="openDoc({})">Add document</button></div>
+    <div class="card" id="other-docs"></div>
+  </div>
+
+  <!-- Document form (shared) -->
+  <div class="panel" id="doc-panel">
+    <div class="row"><strong class="grow" id="doc-title">Add document</strong></div>
+    <div style="margin:10px 0 14px">
+      <label for="doc-file">Upload the certificate or registration (PDF or text) to fill this in automatically</label>
+      <div class="row"><input type="file" id="doc-file" accept=".pdf,.txt"><button class="btn" id="read-btn" onclick="readFile()">Read it for me</button><span class="hint" id="read-status"></span></div>
+      <div class="hint">The file is read in your browser and not stored. Check every field before saving.</div>
+    </div>
+    <div class="grid">
+      <div><label for="d-type">Document type</label><select id="d-type"></select></div>
+      <div><label for="d-market">Country (for national registrations)</label>
+        <select id="d-market"><option value="">Not country-specific</option><option value="CZ">Czechia</option><option value="PL">Poland</option><option value="HU">Hungary</option><option value="RO">Romania</option></select></div>
+      <div id="d-product-wrap"><label for="d-product">Product</label><select id="d-product"></select></div>
+      <div><label for="d-number">Number</label><input type="text" id="d-number"></div>
+      <div><label for="d-issuer">Issued by</label><input type="text" id="d-issuer"></div>
+      <div><label for="d-issued">Issue date</label><input type="date" id="d-issued"></div>
+      <div><label for="d-expires">Expiry date</label><input type="date" id="d-expires"><div class="hint">Leave empty if it does not expire.</div></div>
+      <div><label for="d-notes">Notes</label><input type="text" id="d-notes"></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn btn-primary" onclick="saveDoc()">Save document</button><button class="btn" onclick="closePanels()">Cancel</button></div>
+  </div>
+
+  <div class="hint" style="margin-top:28px">Guidance compiled from public sources, not legal advice. Rules last checked 11 Dec 2026.</div>
+</div>
+<div class="error-state" id="error-state"><h2>We couldn't open your register</h2><p class="lead" id="error-text" style="margin:10px auto">Open this page from your dashboard link.</p></div>
+
+<script>
+const TOKEN = new URLSearchParams(location.search).get('token') || '';
+const DOC_TYPES = {
+  eu_doc: 'EU declaration of conformity', iso9001: 'ISO 9001 certificate', iso13485: 'ISO 13485 certificate',
+  authorised_rep_mandate: 'EU authorised representative mandate', weee_registration: 'Electronic-waste (WEEE) producer registration',
+  battery_registration: 'Battery producer registration', packaging_registration: 'Packaging producer registration', other: 'Other document',
+};
+const MARKETS = { CZ: 'Czechia', PL: 'Poland', HU: 'Hungary', RO: 'Romania' };
+const ISO3 = { CZE: 'CZ', POL: 'PL', HUN: 'HU', ROU: 'RO' };
+const LANGS = { en: 'English', cs: 'Czech', pl: 'Polish', hu: 'Hungarian', ro: 'Romanian', de: 'German', sk: 'Slovak' };
+const USE_NAMES = { research: 'Research use only', general_lab: 'General lab use', diagnostic: 'Diagnostic', medical: 'Medical device' };
+let DATA = null, EDIT_PRODUCT = null, EDIT_DOC = null;
+
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => new Date().toISOString().slice(0, 10);
+function expiryPill(d) {
+  if (!d.expires_on) return '<span class="pill p-ok">No expiry</span>';
+  const days = Math.floor((Date.parse(d.expires_on) - Date.parse(today())) / 864e5);
+  if (days < 0) return `<span class="pill p-bad">Expired ${esc(d.expires_on)}</span>`;
+  if (days <= 60) return `<span class="pill p-soon">Expires ${esc(d.expires_on)}</span>`;
+  return `<span class="pill p-ok">Valid to ${esc(d.expires_on)}</span>`;
+}
+function showMsg(text, ok) { const m = document.getElementById('msg'); m.textContent = text; m.className = 'msg ' + (text ? (ok ? 'ok' : 'err') : ''); }
+
+async function api(method, body) {
+  const r = await fetch(method === 'GET' ? `/api/register?token=${encodeURIComponent(TOKEN)}` : '/api/register', {
+    method, headers: { 'Content-Type': 'application/json', 'x-dashboard-token': TOKEN }, body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong.'), { status: r.status });
+  return j;
+}
+
+function docRow(d, withProduct) {
+  const prod = withProduct && d.product_id ? (DATA.products.find(p => p.id === d.product_id) || {}).name : '';
+  return `<tr><td>${esc(DOC_TYPES[d.doc_type] || d.doc_type)}${d.market ? ' · ' + esc(MARKETS[d.market]) : ''}${prod ? '<div class="hint">' + esc(prod) + '</div>' : ''}</td>
+    <td>${esc(d.number || '—')}</td><td>${esc(d.issuer || '—')}</td><td>${expiryPill(d)}</td>
+    <td style="white-space:nowrap"><button class="btn-link btn" onclick='openDoc(${JSON.stringify({ id: d.id })})'>Edit</button><button class="btn-link btn" onclick="delDoc('${d.id}')">Delete</button></td></tr>`;
+}
+function docTable(docs, withProduct, emptyText) {
+  if (!docs.length) return `<div class="empty">${esc(emptyText)}</div>`;
+  return `<table><thead><tr><th>Document</th><th>Number</th><th>Issued by</th><th>Validity</th><th></th></tr></thead><tbody>${docs.map(d => docRow(d, withProduct)).join('')}</tbody></table>`;
+}
+
+function render() {
+  document.getElementById('page').style.display = '';
+  const isMfr = DATA.type === 'manufacturer';
+  document.getElementById('lead').textContent = isMfr
+    ? `${DATA.company_name}: record each product and its certificates once. Every matching tender then gets a regulatory checklist showing what is ready, missing or expiring.`
+    : `${DATA.company_name}: record your national registrations once. Every matching tender then gets a checklist of what you must hold as the importer.`;
+  document.getElementById('mfr').style.display = isMfr ? '' : 'none';
+  document.getElementById('dst').style.display = isMfr ? 'none' : '';
+  const dash = isMfr ? 'dashboard.html' : 'distributor-dashboard.html';
+  document.getElementById('nav-dash').href = `${dash}?token=${encodeURIComponent(TOKEN)}`;
+
+  if (isMfr) {
+    const list = document.getElementById('product-list');
+    list.innerHTML = DATA.products.length ? DATA.products.map(p => {
+      const docs = DATA.documents.filter(d => d.product_id === p.id);
+      const hasDoc = docs.some(d => d.doc_type === 'eu_doc');
+      const flags = [USE_NAMES[p.intended_use] || '', p.has_batteries ? 'Contains batteries' : '', p.has_radio ? 'Radio' : ''].filter(Boolean).join(' · ');
+      return `<div class="card"><div class="row"><div class="grow"><div class="pname">${esc(p.name)}${p.model ? ' <span class="hint">' + esc(p.model) + '</span>' : ''}</div>
+        <div class="meta">${esc(p.category || '')}${p.category ? ' · ' : ''}${esc(flags)}</div>
+        <div class="meta">Export class: ${p.eccn ? esc(p.eccn) : '<span class="pill p-bad">not set</span>'} · Manuals: ${(p.manual_languages || []).map(l => esc(LANGS[l] || l)).join(', ') || '<span class="pill p-bad">none listed</span>'}
+        · Declaration of conformity: ${hasDoc ? '<span class="pill p-ok">on file</span>' : '<span class="pill p-bad">missing</span>'}</div></div>
+        <button class="btn" onclick='openDoc(${JSON.stringify({ product_id: p.id, doc_type: 'eu_doc' })})'>Add document</button>
+        <button class="btn" onclick="openProduct('${p.id}')">Edit</button><button class="btn-link btn" onclick="delProduct('${p.id}')">Delete</button></div>
+        ${docTable(docs, false, 'No documents for this product yet. Start with its EU declaration of conformity.')}</div>`;
+    }).join('') : '<div class="card empty">No products yet. Add each instrument you want to offer in tenders.</div>';
+    document.getElementById('company-docs').innerHTML = docTable(DATA.documents.filter(d => !d.product_id), false, 'No company certificates yet.');
+  } else {
+    const countries = (DATA.countries || []).map(c => ISO3[c]).filter(Boolean);
+    const markets = countries.length ? countries : Object.keys(MARKETS);
+    const types = ['weee_registration', 'battery_registration', 'packaging_registration'];
+    const rows = markets.map(m => `<tr><td><strong>${esc(MARKETS[m])}</strong></td>${types.map(t => {
+      const d = DATA.documents.find(x => x.doc_type === t && x.market === m);
+      return `<td>${d ? `${esc(d.number || 'On file')} ${expiryPill(d)} <button class="btn-link btn" onclick='openDoc(${JSON.stringify({ id: d.id })})'>Edit</button>`
+        : `<span class="pill p-none">Not recorded</span> <button class="btn-link btn" onclick='openDoc(${JSON.stringify({ doc_type: t, market: m })})'>Add</button>`}</td>`;
+    }).join('')}</tr>`).join('');
+    document.getElementById('reg-table').innerHTML = `<table><thead><tr><th>Country</th><th>Electronic waste (WEEE)</th><th>Batteries (if relevant)</th><th>Packaging</th></tr></thead><tbody>${rows}</tbody></table>`;
+    document.getElementById('other-docs').innerHTML = docTable(DATA.documents.filter(d => !types.includes(d.doc_type)), false, 'No other documents yet.');
+  }
+}
+
+function closePanels() { document.querySelectorAll('.panel').forEach(p => p.classList.remove('show')); EDIT_PRODUCT = EDIT_DOC = null; }
+
+function openProduct(id) {
+  closePanels();
+  const p = id ? DATA.products.find(x => x.id === id) : {};
+  EDIT_PRODUCT = id || null;
+  document.getElementById('p-name').value = p.name || '';
+  document.getElementById('p-model').value = p.model || '';
+  document.getElementById('p-category').value = p.category || '';
+  document.getElementById('p-use').value = p.intended_use || 'research';
+  document.getElementById('p-eccn').value = p.eccn || '';
+  document.getElementById('p-standards').value = p.standards || '';
+  document.getElementById('p-batt').checked = Boolean(p.has_batteries);
+  document.getElementById('p-radio').checked = Boolean(p.has_radio);
+  document.getElementById('p-langs').innerHTML = Object.entries(LANGS).map(([k, v]) =>
+    `<label><input type="checkbox" value="${k}" ${(p.manual_languages || ['en']).includes(k) ? 'checked' : ''}> ${v}</label>`).join('');
+  document.getElementById('product-panel').classList.add('show');
+  document.getElementById('p-name').focus();
+}
+
+async function saveProduct() {
+  const product = {
+    id: EDIT_PRODUCT || undefined,
+    name: document.getElementById('p-name').value, model: document.getElementById('p-model').value,
+    category: document.getElementById('p-category').value, intended_use: document.getElementById('p-use').value,
+    eccn: document.getElementById('p-eccn').value, standards: document.getElementById('p-standards').value,
+    has_batteries: document.getElementById('p-batt').checked, has_radio: document.getElementById('p-radio').checked,
+    manual_languages: [...document.querySelectorAll('#p-langs input:checked')].map(i => i.value),
+  };
+  try { DATA = await api('POST', { action: 'save_product', product }); closePanels(); render(); showMsg('Product saved.', true); }
+  catch (e) { showMsg(e.message); }
+}
+async function delProduct(id) {
+  const p = DATA.products.find(x => x.id === id);
+  if (!confirm(`Delete ${p ? p.name : 'this product'} and its documents?`)) return;
+  try { DATA = await api('POST', { action: 'delete_product', id }); render(); showMsg('Product deleted.', true); } catch (e) { showMsg(e.message); }
+}
+
+function openDoc(preset) {
+  closePanels();
+  const d = preset.id ? DATA.documents.find(x => x.id === preset.id) : preset;
+  EDIT_DOC = preset.id || null;
+  document.getElementById('doc-title').textContent = preset.id ? 'Edit document' : 'Add document';
+  const isMfr = DATA.type === 'manufacturer';
+  const types = isMfr ? ['eu_doc', 'iso9001', 'iso13485', 'authorised_rep_mandate', 'other'] : ['weee_registration', 'battery_registration', 'packaging_registration', 'iso9001', 'other'];
+  document.getElementById('d-type').innerHTML = types.map(t => `<option value="${t}">${DOC_TYPES[t]}</option>`).join('');
+  document.getElementById('d-type').value = d.doc_type || types[0];
+  document.getElementById('d-market').value = d.market || '';
+  document.getElementById('d-product-wrap').style.display = isMfr ? '' : 'none';
+  document.getElementById('d-product').innerHTML = '<option value="">Whole company (not product-specific)</option>' + DATA.products.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  document.getElementById('d-product').value = d.product_id || '';
+  ['number', 'issuer', 'notes'].forEach(f => document.getElementById('d-' + f).value = d[f] || '');
+  document.getElementById('d-issued').value = d.issued_on || '';
+  document.getElementById('d-expires').value = d.expires_on || '';
+  document.getElementById('doc-file').value = '';
+  document.getElementById('read-status').textContent = '';
+  const panel = document.getElementById('doc-panel');
+  panel.classList.add('show');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function saveDoc() {
+  const document_ = {
+    id: EDIT_DOC || undefined,
+    doc_type: document.getElementById('d-type').value, market: document.getElementById('d-market').value,
+    product_id: DATA.type === 'manufacturer' ? (document.getElementById('d-product').value || null) : null,
+    number: document.getElementById('d-number').value, issuer: document.getElementById('d-issuer').value,
+    issued_on: document.getElementById('d-issued').value, expires_on: document.getElementById('d-expires').value,
+    notes: document.getElementById('d-notes').value,
+  };
+  try { DATA = await api('POST', { action: 'save_document', document: document_ }); closePanels(); render(); showMsg('Document saved.', true); }
+  catch (e) { showMsg(e.message); }
+}
+async function delDoc(id) {
+  if (!confirm('Delete this document from your register?')) return;
+  try { DATA = await api('POST', { action: 'delete_document', id }); render(); showMsg('Document deleted.', true); } catch (e) { showMsg(e.message); }
+}
+
+// Read a certificate in the browser, then ask the server to pick out the fields.
+let PDFJS = null;
+function loadPdfJs() {
+  if (PDFJS) return Promise.resolve(PDFJS);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; PDFJS = window.pdfjsLib; resolve(PDFJS); };
+    s.onerror = () => reject(new Error('Could not load the PDF reader.'));
+    document.head.appendChild(s);
+  });
+}
+async function fileText(f) {
+  if (/\.pdf$/i.test(f.name)) {
+    const lib = await loadPdfJs();
+    const pdf = await lib.getDocument({ data: await f.arrayBuffer() }).promise;
+    const out = [];
+    for (let i = 1; i <= Math.min(pdf.numPages, 10); i++) {
+      const tc = await (await pdf.getPage(i)).getTextContent();
+      out.push(tc.items.map(x => x.str).join(' '));
+    }
+    return out.join('\n');
+  }
+  return f.text();
+}
+async function readFile() {
+  const f = document.getElementById('doc-file').files[0];
+  const st = document.getElementById('read-status');
+  if (!f) { st.textContent = 'Choose a file first.'; return; }
+  st.textContent = 'Reading…';
+  try {
+    const text = await fileText(f);
+    const r = await fetch('/api/extract-certificate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-dashboard-token': TOKEN }, body: JSON.stringify({ text, filename: f.name }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Could not read the file.');
+    if (j.doc_type && [...document.getElementById('d-type').options].some(o => o.value === j.doc_type)) document.getElementById('d-type').value = j.doc_type;
+    if (j.market) document.getElementById('d-market').value = j.market;
+    if (j.number) document.getElementById('d-number').value = j.number;
+    if (j.issuer) document.getElementById('d-issuer').value = j.issuer;
+    if (j.issued_on) document.getElementById('d-issued').value = j.issued_on;
+    if (j.expires_on) document.getElementById('d-expires').value = j.expires_on;
+    const extra = [j.products && ('Covers: ' + j.products), j.standards && ('Standards: ' + j.standards)].filter(Boolean).join(' · ');
+    if (extra && !document.getElementById('d-notes').value) document.getElementById('d-notes').value = extra.slice(0, 1000);
+    st.textContent = 'Filled in from the file. Check each field, then save.';
+  } catch (e) { st.textContent = e.message; }
+}
+
+(async function init() {
+  if (!TOKEN) { document.getElementById('error-state').style.display = 'block'; return; }
+  try {
+    DATA = await api('GET');
+    render();
+    const q = new URLSearchParams(location.search);
+    if (q.get('add')) openDoc({ doc_type: q.get('add'), market: q.get('market') || '', product_id: q.get('product') || '' });
+    if (q.get('addproduct')) openProduct();
+  } catch (e) {
+    document.getElementById('error-text').textContent = e.message;
+    document.getElementById('error-state').style.display = 'block';
+  }
+})();
+</script>
+</body>
+</html>
