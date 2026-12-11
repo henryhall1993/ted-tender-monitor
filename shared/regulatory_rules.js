@@ -23,6 +23,9 @@ const MARKETS = {
   PL: { name: 'Poland', iso3: 'POL', language: 'pl', languageName: 'Polish' },
   HU: { name: 'Hungary', iso3: 'HUN', language: 'hu', languageName: 'Hungarian' },
   RO: { name: 'Romania', iso3: 'ROU', language: 'ro', languageName: 'Romanian' },
+  // Great Britain: CE marking still recognised, but its own importer, WEEE,
+  // battery and packaging rules. Northern Ireland follows EU product rules.
+  GB: { name: 'United Kingdom', iso3: 'GBR', aliases: ['UK', 'UKM', 'ENG', 'SCT', 'WLS', 'NIR', 'SCOTLAND', 'ENGLAND', 'WALES', 'NORTHERN IRELAND', 'GREAT BRITAIN'], language: 'en', languageName: 'English', eu: false },
 };
 
 const DOC_TYPES = {
@@ -33,6 +36,7 @@ const DOC_TYPES = {
   weee_registration: 'Electronic-waste (WEEE) producer registration',
   battery_registration: 'Battery producer registration',
   packaging_registration: 'Packaging producer registration',
+  ukca_doc: 'UK declaration of conformity (UKCA)',
   other: 'Other document',
 };
 
@@ -58,6 +62,11 @@ const SRC = {
   huFees: 'https://www.forvismazars.com/hu/en/insights/newsletters/tax-newsletters-2025/significant-increase-in-epr-fees',
   roAgency: 'https://regsurance.com/romania-extended-producer-responsibility-epr-service-guide-registration-data-reporting/',
   roAfm: 'https://www.ecotic.ro/en/I-am-a-manufacturer/',
+  gbCe: 'https://www.gov.uk/government/publications/electrical-equipment-safety-regulations-2016/electrical-equipment-safety-regulations-2016-great-britain',
+  gbImporter: 'https://www.legislation.gov.uk/uksi/2016/1101/regulation/18/data.html',
+  gbWeee: 'https://www.gov.uk/guidance/electrical-and-electronic-equipment-eee-producer-responsibility',
+  gbBatteries: 'https://www.gov.uk/guidance/waste-batteries-producer-responsibility',
+  gbPackaging: 'https://www.gov.uk/guidance/extended-producer-responsibility-for-packaging-who-is-affected-and-what-to-do',
 };
 
 // Country detail from the fees and reporting check (11 Dec 2026). Guidance only.
@@ -105,23 +114,23 @@ const EU_RULES = [
     requirement: 'CE marking with an EU declaration of conformity',
     detail: 'Declaration covering the low-voltage, EMC and RoHS rules, usually citing EN 61010-1 and EN 61326-1, with a technical file kept on record.',
     renewal: 'Update when the product or the cited standards change.', authority: 'EU product rules (LVD 2014/35/EU, EMC 2014/30/EU, RoHS 2011/65/EU)', source: SRC.lvd }),
-  R({ id: 'eu-radio', market: 'EU', holder: 'manufacturer', applies: 'radio', kind: 'confirm',
+  R({ id: 'eu-radio', market: 'EU', alsoGB: true, holder: 'manufacturer', applies: 'radio', kind: 'confirm',
     requirement: 'Declaration of conformity cites the Radio Equipment Directive',
     detail: 'Products with Wi-Fi, Bluetooth or other radio modules are covered by the Radio Equipment Directive instead of the low-voltage rules.',
     renewal: 'With the declaration.', authority: 'Radio Equipment Directive 2014/53/EU', source: SRC.lvd }),
-  R({ id: 'eu-diagnostic', market: 'EU', holder: 'manufacturer', applies: 'diagnostic', kind: 'specialist',
+  R({ id: 'eu-diagnostic', market: 'EU', alsoGB: true, holder: 'manufacturer', applies: 'diagnostic', kind: 'specialist',
     requirement: 'In vitro diagnostic regulation (IVDR) applies',
     detail: 'Instruments intended for diagnosis are in vitro diagnostic devices. Research-use-only products must have no medical purpose at all. Not yet covered by this checklist: use a regulatory specialist.',
     renewal: 'Certificates and registrations under the IVDR.', authority: 'Regulation (EU) 2017/746', source: SRC.ruo }),
-  R({ id: 'eu-medical', market: 'EU', holder: 'manufacturer', applies: 'medical', kind: 'specialist',
+  R({ id: 'eu-medical', market: 'EU', alsoGB: true, holder: 'manufacturer', applies: 'medical', kind: 'specialist',
     requirement: 'Medical device regulation (MDR) applies',
     detail: 'Medical devices need MDR conformity assessment, an EU authorised representative and registrations. Not yet covered by this checklist: use a regulatory specialist.',
     renewal: 'Notified-body certificates and surveillance.', authority: 'Regulation (EU) 2017/745', source: SRC.ruo }),
-  R({ id: 'eu-export', market: 'EU', holder: 'manufacturer', applies: 'all', kind: 'product', field: 'eccn',
+  R({ id: 'eu-export', market: 'EU', alsoGB: true, holder: 'manufacturer', applies: 'all', kind: 'product', field: 'eccn',
     requirement: 'US export classification (ECCN or EAR99)',
     detail: 'Most lab instruments are EAR99 and need no licence except for embargoed destinations, restricted end users or prohibited end uses. Listed items may need a licence.',
     renewal: 'Review when the product or US rules change.', authority: 'US Export Administration Regulations', source: SRC.ear }),
-  R({ id: 'eu-quality', market: 'EU', holder: 'manufacturer', applies: 'all', kind: 'document', evidence: ['iso9001', 'iso13485'], tender: true,
+  R({ id: 'eu-quality', market: 'EU', alsoGB: true, holder: 'manufacturer', applies: 'all', kind: 'document', evidence: ['iso9001', 'iso13485'], tender: true,
     requirement: 'Quality-management certificate (ISO 9001 or ISO 13485)',
     detail: 'Not a legal requirement for lab instruments, but tenders often ask for it with the certification body and expiry date.',
     renewal: 'Annual surveillance audit; recertification every three years.', authority: 'Accredited certification body', source: SRC.unicef }),
@@ -159,15 +168,53 @@ function countryRules(cc) {
   ];
 }
 
-const RULES = [...EU_RULES, ...Object.keys(MARKETS).flatMap(countryRules)];
+const GB_RULES = [
+  R({ id: 'GB-marking', market: 'GB', holder: 'manufacturer', applies: 'all', kind: 'document', evidence: ['eu_doc', 'ukca_doc'],
+    requirement: 'CE or UKCA marking with a declaration of conformity',
+    detail: 'Great Britain recognises the EU CE marking indefinitely for electrical safety, EMC and most RoHS cases, so an EU declaration is enough. UKCA is optional. Northern Ireland needs CE.',
+    renewal: 'Update when the product or the cited standards change.', authority: 'Electrical Equipment (Safety) Regulations 2016; EMC Regulations 2016', source: SRC.gbCe }),
+  R({ id: 'GB-importer-mfr', market: 'GB', holder: 'manufacturer', applies: 'all', kind: 'confirm',
+    requirement: 'A UK importer is named on the product',
+    detail: 'For a maker outside the UK, the UK importer (usually your distributor) puts its name and postal address on the product, packaging or documents.',
+    renewal: 'Keep the name and address current.', authority: 'Electrical Equipment (Safety) Regulations 2016, regulation 18', source: SRC.gbImporter }),
+  R({ id: 'GB-importer-dst', market: 'GB', holder: 'distributor', applies: 'all', kind: 'confirm',
+    requirement: 'You act as the UK importer for this product',
+    detail: 'Put your name and postal address on the product, packaging or documents, check the marking and declaration, and keep the declaration for 10 years.',
+    renewal: 'Each new product.', authority: 'Electrical Equipment (Safety) Regulations 2016, regulations 15-22', source: SRC.gbImporter }),
+  R({ id: 'GB-weee', market: 'GB', holder: 'distributor', applies: 'all', kind: 'document', evidence: ['weee_registration'],
+    requirement: 'Electronic-waste (WEEE) producer registration in the UK',
+    detail: 'The importer is the producer. Lab instruments are usually non-household (B2B) equipment. Over 5 tonnes a year: join a producer compliance scheme. Under 5 tonnes: register directly as a small producer.',
+    renewal: 'Annual registration (small producers pay about GBP 30 a year); compliance schemes report quarterly.', authority: 'WEEE Regulations 2013; Environment Agency, SEPA, NRW or NIEA', source: SRC.gbWeee }),
+  R({ id: 'GB-batteries', market: 'GB', holder: 'distributor', applies: 'batteries', kind: 'document', evidence: ['battery_registration'],
+    requirement: 'Battery producer registration in the UK',
+    detail: 'Needed when the instrument contains batteries. Portable batteries: 1 tonne a year or less, register directly; more, join a battery compliance scheme. Industrial batteries register with the Office for Product Safety and Standards.',
+    renewal: 'Annual registration and reporting (small producers about GBP 30 a year).', authority: 'Waste Batteries and Accumulators Regulations 2009', source: SRC.gbBatteries }),
+  R({ id: 'GB-packaging', market: 'GB', holder: 'distributor', applies: 'all', kind: 'confirm',
+    requirement: 'Packaging producer duties in the UK (only above the thresholds)',
+    detail: 'Packaging EPR applies only to businesses with over GBP 1 million turnover that handle more than 25 tonnes of packaging a year. Most specialist lab distributors fall below this; confirm yours.',
+    renewal: 'If in scope: register each year and report packaging data (small producers by 1 April).', authority: 'Packaging EPR regulations; UK environmental regulators', source: SRC.gbPackaging }),
+  R({ id: 'GB-language', market: 'GB', holder: 'manufacturer', applies: 'all', kind: 'product', field: 'manual_languages', value: 'en',
+    requirement: 'Instructions and safety information in English',
+    detail: 'Instructions must be in a language easily understood by UK end users.',
+    renewal: 'New edition with product changes.', authority: 'Electrical Equipment (Safety) Regulations 2016', source: SRC.gbCe }),
+];
+
+const RULES = [...EU_RULES, ...Object.keys(MARKETS).filter((cc) => MARKETS[cc].eu !== false).flatMap(countryRules), ...GB_RULES];
+
+// Which rules apply in a market: its own, plus EU-wide ones (only those marked alsoGB outside the EU).
+function rulesFor(market) {
+  const m = MARKETS[market];
+  if (!m) return [];
+  return RULES.filter((r) => r.market === market || (r.market === 'EU' && (m.eu !== false || r.alsoGB)));
+}
 
 function marketForCountry(country) {
   if (!country) return null;
   const c = String(country).trim().toUpperCase();
   for (const [cc, m] of Object.entries(MARKETS)) {
-    if (c === cc || c === m.iso3 || c === m.name.toUpperCase()) return cc;
+    if (c === cc || c === m.iso3 || c === m.name.toUpperCase() || (m.aliases || []).includes(c)) return cc;
   }
   return null;
 }
 
-module.exports = { RULES, MARKETS, DOC_TYPES, CHECKED, marketForCountry };
+module.exports = { RULES, MARKETS, DOC_TYPES, CHECKED, marketForCountry, rulesFor };

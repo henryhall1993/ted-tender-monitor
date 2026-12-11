@@ -12,7 +12,7 @@
 //   specialist  outside current coverage (diagnostic or medical device rules)
 //   other_party held by the other side; shown for awareness
 
-const { RULES, MARKETS, DOC_TYPES, marketForCountry } = require('./regulatory_rules');
+const { MARKETS, DOC_TYPES, marketForCountry, rulesFor } = require('./regulatory_rules');
 
 const SOON_DAYS = 60;
 const PROBLEM = new Set(['missing', 'expired', 'specialist']);
@@ -31,16 +31,18 @@ function daysBetween(a, b) {
   return Math.floor((Date.parse(b) - Date.parse(a)) / 864e5);
 }
 
+const NATIONAL = new Set(['weee_registration', 'battery_registration', 'packaging_registration']);
+
 // Pick the best matching document: right type, right market, right product.
 function findDoc(rule, docs, product) {
   const want = new Set(rule.evidence || []);
   const candidates = (docs || []).filter((d) => {
     if (!want.has(d.doc_type)) return false;
-    if (rule.market !== 'EU' && d.market && d.market !== rule.market) return false;
-    if (rule.market !== 'EU' && !d.market) return false;
+    // National registrations must be for this country; declarations and certificates are not national.
+    if (NATIONAL.has(d.doc_type) && rule.market !== 'EU' && d.market !== rule.market) return false;
     // A product-specific document only counts for that product.
     if (d.product_id && product && String(d.product_id) !== String(product.id)) return false;
-    if (rule.id === 'eu-doc' && product && !d.product_id) return false;
+    if ((rule.id === 'eu-doc' || rule.id === 'GB-marking') && product && !d.product_id) return false;
     return true;
   });
   // Prefer the one valid longest (no expiry counts as longest).
@@ -149,7 +151,7 @@ function readiness(o) {
   const today = o.today || new Date().toISOString().slice(0, 10);
   const deadline = o.deadline ? String(o.deadline).slice(0, 10) : '';
   const ctx = { ...o, today, deadline };
-  const rules = RULES.filter((r) => (r.market === 'EU' || r.market === market) && applies(r, o.product));
+  const rules = rulesFor(market).filter((r) => applies(r, o.product));
   const build = (holder) => {
     const items = rules.filter((r) => r.holder === holder).map((r) => evaluate(r, { ...ctx }));
     return { items, summary: summarise(items) };
