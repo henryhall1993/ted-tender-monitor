@@ -186,6 +186,7 @@
 <nav class="nav">
   <a href="index.html" class="nav-logo">Med<span>Tender</span>Watch</a>
   <a id="nav-register" href="register.html" class="nav-link">Regulatory register</a>
+  <a id="nav-profile" href="profile.html" class="nav-link">Edit profile</a>
   <a href="index.html" class="nav-link">← Back to site</a>
 </nav>
 
@@ -350,6 +351,7 @@ async function init() {
   const token = new URLSearchParams(window.location.search).get('token');
   TOKEN = token || '';
   if (token) document.getElementById('nav-register').href = 'register.html?token=' + encodeURIComponent(token);
+  if (token) document.getElementById('nav-profile').href = 'profile.html?token=' + encodeURIComponent(token);
   if (!token) {
     showError();
     return;

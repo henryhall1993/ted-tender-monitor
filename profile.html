@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edit profile — MedTender Watch</title>
+<style>
+  :root {
+    --navy:#0f1f3d; --blue:#2563eb; --teal:#0d9488; --teal-lt:#ccfbf1; --green-lt:#dcfce7; --red-lt:#fee2e2;
+    --border:#e2e8f0; --bg:#f8fafc; --white:#fff; --text:#0f172a; --text-2:#475569; --text-3:#94a3b8;
+    --sans:'Inter',system-ui,sans-serif; --radius:12px; --shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:var(--sans); background:var(--bg); color:var(--text); }
+  .nav { background:var(--navy); color:#fff; padding:12px 24px; display:flex; gap:16px; align-items:center; }
+  .nav .logo { color:#fff; font-weight:700; text-decoration:none; margin-right:auto; }
+  .nav .logo span { color:#60a5fa; }
+  .nav a.link { color:#cbd5e1; font-size:13px; text-decoration:none; }
+  .page { max-width:860px; margin:0 auto; padding:28px 20px 100px; }
+  h1 { font-size:24px; font-weight:600; }
+  .lead { color:var(--text-2); font-size:14px; margin:6px 0 20px; line-height:1.5; }
+  .card { background:var(--white); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; box-shadow:var(--shadow); margin-bottom:16px; }
+  h2 { font-size:16px; font-weight:600; margin-bottom:4px; }
+  .hint { font-size:12px; color:var(--text-3); margin-bottom:10px; }
+  label.f { display:block; font-size:12px; font-weight:600; margin:10px 0 4px; }
+  input[type=text], input[type=email] { width:100%; font:inherit; font-size:14px; padding:9px 11px; border:1px solid var(--border); border-radius:8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .chip { background:var(--teal-lt); color:#115e59; font-size:13px; padding:4px 6px 4px 10px; border-radius:999px; display:inline-flex; align-items:center; gap:4px; }
+  .chip button { border:none; background:none; cursor:pointer; color:#115e59; font-size:15px; line-height:1; padding:0 4px; }
+  .row { display:flex; gap:8px; }
+  .row input { flex:1; }
+  .group { font-size:12px; font-weight:600; color:var(--text-2); margin:12px 0 6px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:6px; }
+  .grid label { font-size:13px; display:flex; gap:6px; align-items:center; padding:6px 8px; border:1px solid var(--border); border-radius:8px; cursor:pointer; }
+  .grid label.on { border-color:var(--teal); background:#f0fdfa; }
+  .toggle { display:flex; gap:8px; align-items:center; font-size:14px; }
+  .btn { font-family:inherit; font-size:14px; padding:9px 16px; border-radius:8px; border:1px solid var(--border); background:#fff; cursor:pointer; }
+  .btn-primary { background:var(--teal); border-color:var(--teal); color:#fff; font-weight:600; }
+  .btn-primary:disabled { opacity:.6; cursor:default; }
+  .bar { position:sticky; bottom:0; background:var(--bg); padding:12px 0; display:flex; gap:10px; align-items:center; border-top:1px solid var(--border); }
+  .msg { font-size:13px; }
+  .msg.ok { color:#166534; } .msg.err { color:#991b1b; }
+  .error-state { display:none; text-align:center; padding:60px 20px; }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="logo" href="index.html">Med<span>Tender</span>Watch</a>
+  <a class="link" id="nav-dash" href="#">← My dashboard</a>
+</nav>
+<div class="page" id="page" style="display:none">
+  <h1>Edit profile</h1>
+  <div class="lead" id="lead"></div>
+
+  <div class="card" id="countries-card" style="display:none">
+    <h2>Countries you sell in</h2>
+    <div class="hint">You'll see open tenders from these countries. <span id="country-count"></span></div>
+    <div id="country-grid"></div>
+  </div>
+
+  <div class="card">
+    <h2>Product lines we match on</h2>
+    <div class="hint">Tenders are matched on these phrases. Specific product names (e.g. "spectrophotometer") work better than broad ones.</div>
+    <div class="chips" id="chips"></div>
+    <div class="row"><input type="text" id="kw-input" placeholder="Add a product line, e.g. particle size analyser"><button class="btn" onclick="addKeyword()">Add</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Contact and alerts</h2>
+    <div id="name-wrap"><label class="f" for="contact_name">Contact name</label><input type="text" id="contact_name"></div>
+    <label class="f" for="contact_email">Email for alerts</label><input type="email" id="contact_email">
+    <label class="toggle" style="margin-top:14px"><input type="checkbox" id="alerts"> Send me the weekly tender email and renewal reminders</label>
+  </div>
+
+  <div class="bar"><button class="btn btn-primary" id="save" onclick="save()">Save changes</button><a class="btn" id="cancel" href="#">Back to dashboard</a><span class="msg" id="msg"></span></div>
+</div>
+<div class="error-state" id="error-state"><h2>We couldn't open your profile</h2><p class="lead" id="error-text" style="margin:10px auto">Open this page from your dashboard link.</p></div>
+
+<script src="/shared/countries.js"></script>
+<script>
+const TOKEN = new URLSearchParams(location.search).get('token') || '';
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let P = null, KW = [];
+
+function renderChips() {
+  document.getElementById('chips').innerHTML = KW.length
+    ? KW.map((k, i) => `<span class="chip">${esc(k)}<button title="Remove" aria-label="Remove ${esc(k)}" onclick="removeKeyword(${i})">×</button></span>`).join('')
+    : '<span class="hint">No product lines yet. Add at least one.</span>';
+}
+function addKeyword() {
+  const inp = document.getElementById('kw-input');
+  inp.value.split(',').map(s => s.trim()).filter(s => s.length >= 3).forEach(k => {
+    if (!KW.some(x => x.toLowerCase() === k.toLowerCase())) KW.push(k);
+  });
+  inp.value = '';
+  renderChips();
+}
+function removeKeyword(i) { KW.splice(i, 1); renderChips(); }
+document.getElementById('kw-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addKeyword(); } });
+
+function countSelected() {
+  const n = document.querySelectorAll('#country-grid input:checked').length;
+  document.getElementById('country-count').textContent = `${n} selected.`;
+  document.querySelectorAll('#country-grid label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+}
+function buildCountries(selected) {
+  const groups = {};
+  MTCountries.COUNTRIES.forEach(c => { (groups[c.group] = groups[c.group] || []).push(c); });
+  const box = c => `<label><input type="checkbox" value="${c.code}" ${selected.includes(c.code) ? 'checked' : ''}> ${esc(c.name)}</label>`;
+  let html = '';
+  for (const [g, list] of Object.entries(groups)) html += `<div class="group">${esc(g)}</div><div class="grid">${list.map(box).join('')}</div>`;
+  html += `<div class="group">Development banks</div><div class="grid">${box({ code: MTCountries.WORLD_BANK_ALL, name: 'World Bank-funded tenders, any country' })}</div>`;
+  const grid = document.getElementById('country-grid');
+  grid.innerHTML = html;
+  grid.addEventListener('change', countSelected);
+  countSelected();
+}
+
+async function save() {
+  const msg = document.getElementById('msg');
+  addKeyword();
+  const body = {
+    keywords: KW,
+    contact_email: document.getElementById('contact_email').value,
+    contact_name: document.getElementById('contact_name').value,
+    alerts_enabled: document.getElementById('alerts').checked,
+  };
+  if (P.type === 'distributor') body.countries = [...document.querySelectorAll('#country-grid input:checked')].map(i => i.value);
+  const btn = document.getElementById('save');
+  btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Saving…';
+  try {
+    const r = await fetch('/api/profile', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-dashboard-token': TOKEN }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Could not save.');
+    P = j; KW = [...j.keywords]; renderChips();
+    msg.className = 'msg ok'; msg.innerHTML = `Saved. <a href="${document.getElementById('cancel').href}">See your updated matches →</a>`;
+  } catch (e) { msg.className = 'msg err'; msg.textContent = e.message; }
+  btn.disabled = false;
+}
+
+(async function init() {
+  if (!TOKEN) { document.getElementById('error-state').style.display = 'block'; return; }
+  try {
+    const r = await fetch('/api/profile?token=' + encodeURIComponent(TOKEN));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Could not load your profile.');
+    P = j; KW = [...(j.keywords || [])];
+    const isDst = j.type === 'distributor';
+    const dash = `${isDst ? 'distributor-dashboard.html' : 'dashboard.html'}?token=${encodeURIComponent(TOKEN)}`;
+    document.getElementById('nav-dash').href = dash;
+    document.getElementById('cancel').href = dash;
+    document.getElementById('lead').textContent = `${j.company_name}: changes apply to your dashboard straight away and to the next weekly email.`;
+    document.getElementById('countries-card').style.display = isDst ? '' : 'none';
+    document.getElementById('name-wrap').style.display = isDst ? '' : 'none';
+    if (isDst) buildCountries(j.countries || []);
+    document.getElementById('contact_name').value = j.contact_name || '';
+    document.getElementById('contact_email').value = j.contact_email || '';
+    document.getElementById('alerts').checked = j.alerts_enabled !== false;
+    renderChips();
+    document.getElementById('page').style.display = '';
+  } catch (e) {
+    document.getElementById('error-text').textContent = e.message;
+    document.getElementById('error-state').style.display = 'block';
+  }
+})();
+</script>
+</body>
+</html>
