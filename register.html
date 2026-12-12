@@ -102,7 +102,7 @@
   <!-- Distributor: national registrations -->
   <div id="dst" style="display:none">
     <h2>National registrations</h2>
-    <div class="hint">As the importer, you hold these in each country you sell in. Countries covered so far: Czechia, Poland, Hungary, Romania and the United Kingdom.</div>
+    <div class="hint">As the importer, you hold these in each country you sell in. Countries covered so far: Czechia, Poland, Hungary, Romania, Germany, Italy, Spain, Norway and the United Kingdom.</div>
     <div class="card" id="reg-table"></div>
     <div class="row"><h2 class="grow">Other documents</h2><button class="btn" onclick="openDoc({})">Add document</button></div>
     <div class="card" id="other-docs"></div>
@@ -119,7 +119,7 @@
     <div class="grid">
       <div><label for="d-type">Document type</label><select id="d-type"></select></div>
       <div><label for="d-market">Country (for national registrations)</label>
-        <select id="d-market"><option value="">Not country-specific</option><option value="CZ">Czechia</option><option value="PL">Poland</option><option value="HU">Hungary</option><option value="RO">Romania</option><option value="GB">United Kingdom</option></select></div>
+        <select id="d-market"><option value="">Not country-specific</option><option value="CZ">Czechia</option><option value="PL">Poland</option><option value="HU">Hungary</option><option value="RO">Romania</option><option value="DE">Germany</option><option value="IT">Italy</option><option value="ES">Spain</option><option value="NO">Norway</option><option value="GB">United Kingdom</option></select></div>
       <div id="d-product-wrap"><label for="d-product">Product</label><select id="d-product"></select></div>
       <div><label for="d-number">Number</label><input type="text" id="d-number"></div>
       <div><label for="d-issuer">Issued by</label><input type="text" id="d-issuer"></div>
@@ -141,9 +141,9 @@ const DOC_TYPES = {
   authorised_rep_mandate: 'EU authorised representative mandate', weee_registration: 'Electronic-waste (WEEE) producer registration',
   battery_registration: 'Battery producer registration', packaging_registration: 'Packaging producer registration', ukca_doc: 'UK declaration of conformity (UKCA)', other: 'Other document',
 };
-const MARKETS = { CZ: 'Czechia', PL: 'Poland', HU: 'Hungary', RO: 'Romania', GB: 'United Kingdom' };
-const ISO3 = { CZE: 'CZ', POL: 'PL', HUN: 'HU', ROU: 'RO', GBR: 'GB', SCT: 'GB', ENG: 'GB', WLS: 'GB', NIR: 'GB' };
-const LANGS = { en: 'English', cs: 'Czech', pl: 'Polish', hu: 'Hungarian', ro: 'Romanian', de: 'German', sk: 'Slovak' };
+const MARKETS = { CZ: 'Czechia', PL: 'Poland', HU: 'Hungary', RO: 'Romania', DE: 'Germany', IT: 'Italy', ES: 'Spain', NO: 'Norway', GB: 'United Kingdom' };
+const ISO3 = { CZE: 'CZ', POL: 'PL', HUN: 'HU', ROU: 'RO', DEU: 'DE', ITA: 'IT', ESP: 'ES', NOR: 'NO', GBR: 'GB', SCT: 'GB', ENG: 'GB', WLS: 'GB', NIR: 'GB' };
+const LANGS = { en: 'English', cs: 'Czech', pl: 'Polish', hu: 'Hungarian', ro: 'Romanian', de: 'German', it: 'Italian', es: 'Spanish', no: 'Norwegian', fr: 'French', sk: 'Slovak' };
 const USE_NAMES = { research: 'Research use only', general_lab: 'General lab use', diagnostic: 'Diagnostic', medical: 'Medical device' };
 let DATA = null, EDIT_PRODUCT = null, EDIT_DOC = null;
 

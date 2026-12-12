@@ -3,7 +3,7 @@ const { sb } = require('./_supabase');
 const { DOC_TYPES, MARKETS } = require('../shared/regulatory_rules');
 
 const USES = new Set(['research', 'general_lab', 'diagnostic', 'medical']);
-const LANGS = new Set(['en', 'cs', 'pl', 'hu', 'ro', 'de', 'fr', 'es', 'it', 'sk']);
+const LANGS = new Set(['en', 'cs', 'pl', 'hu', 'ro', 'de', 'fr', 'es', 'it', 'no', 'sk']);
 
 async function loadOwnerData(type, profile) {
   const ownerId = encodeURIComponent(String(profile.id));
