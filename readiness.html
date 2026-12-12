@@ -78,7 +78,7 @@
 const Q = new URLSearchParams(location.search);
 const TOKEN = Q.get('token') || '', ID = Q.get('id') || '';
 const STATUS = { ok: 'Ready', info: 'Covered', expiring: 'Expiring', expired: 'Expired', missing: 'Missing', check: 'Check', confirm: 'Confirm', specialist: 'Specialist', other_party: 'Their side' };
-const DOC_FOR = { 'eu-doc': 'eu_doc', 'eu-quality': 'iso9001' };
+const DOC_FOR = { 'eu-doc': 'eu_doc', 'GB-marking': 'eu_doc', 'eu-quality': 'iso9001' };
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let DATA = null;
 
@@ -90,7 +90,7 @@ function actionLink(item, own) {
     if (item.id.endsWith('-weee')) return `<a class="action" href="${base}&add=weee_registration&market=${item.market}">Add registration</a>`;
     if (item.id.endsWith('-batteries')) return `<a class="action" href="${base}&add=battery_registration&market=${item.market}">Add registration</a>`;
     if (item.id.endsWith('-packaging')) return `<a class="action" href="${base}&add=packaging_registration&market=${item.market}">Add registration</a>`;
-    if (DOC_FOR[item.id]) return `<a class="action" href="${base}&add=${DOC_FOR[item.id]}${item.id === 'eu-doc' ? '&product=' + productId : ''}">${item.status === 'missing' ? 'Add document' : 'Update document'}</a>`;
+    if (DOC_FOR[item.id]) return `<a class="action" href="${base}&add=${DOC_FOR[item.id]}${(item.id === 'eu-doc' || item.id === 'GB-marking') ? '&product=' + productId : ''}">${item.status === 'missing' ? 'Add document' : 'Update document'}</a>`;
     if (item.id === 'eu-export' || item.id.endsWith('-language')) return `<a class="action" href="${base}">Update product details</a>`;
   }
   return '';
@@ -142,7 +142,7 @@ function render() {
   const sections = document.getElementById('sections');
   if (!DATA.readiness.covered) {
     banner.innerHTML = '';
-    sections.innerHTML = `<div class="section uncovered">Regulatory checklists cover Czechia, Poland, Hungary and Romania for now. More countries are coming.</div>`;
+    sections.innerHTML = `<div class="section uncovered">Regulatory checklists cover Czechia, Poland, Hungary, Romania and the United Kingdom for now. More countries are coming.</div>`;
     return;
   }
   if (isMfr) {

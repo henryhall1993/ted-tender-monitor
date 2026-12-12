@@ -16,6 +16,8 @@
 const fs = require('fs');
 const { sb } = require('../api/_supabase');
 const { matchTenders } = require('../shared/match');
+const { attachReadiness, isReadyToBid } = require('../shared/readiness');
+const { loadOwnerData } = require('../api/_register');
 
 const SITE_URL = (process.env.SITE_URL || 'https://ted-tender-monitor.vercel.app').replace(/\/$/, '');
 const FROM = process.env.ALERT_FROM || 'MedTender Watch <onboarding@resend.dev>';
@@ -46,22 +48,23 @@ function buildEmail(type, profile, matches) {
   const listed = matches.slice(0, MAX_LISTED);
   const more = matches.length - listed.length;
   const n = matches.length;
-  const subject = `${n} new matching tender${n === 1 ? '' : 's'} this week`;
+  const nReady = matches.filter(isReadyToBid).length;
+  const subject = `${n} new matching tender${n === 1 ? '' : 's'} this week${nReady ? ` (${nReady} ready to bid)` : ''}`;
 
   const rows = listed.map((t) => {
     const check = type === 'distributor'
       ? ` · <a href="${SITE_URL}/bid-check.html?${new URLSearchParams({ token: profile.dashboard_token, id: t.notice_id || '', title: t.original_title || '', url: t.tender_url || '' })}">Check this tender</a>`
       : '';
     return `<tr><td style="padding:10px 0;border-bottom:1px solid #e2e8f0">
-      <div style="font-weight:600;font-size:14px">${esc(t.original_title)}</div>
+      <div style="font-weight:600;font-size:14px">${isReadyToBid(t) ? '<span style="background:#0d9488;color:#fff;font-size:11px;padding:2px 7px;border-radius:9px;margin-right:6px">Ready to bid</span>' : ''}${esc(t.original_title)}</div>
       <div style="font-size:12px;color:#475569;margin-top:2px">${esc(t.country || '')} · Deadline: ${esc(fmtDate(t.deadline))}</div>
-      <div style="font-size:12px;margin-top:4px">${t.tender_url ? `<a href="${esc(t.tender_url)}">View tender</a>` : ''}${check}</div>
+      <div style="font-size:12px;margin-top:4px">${t.tender_url ? `<a href="${esc(t.tender_url)}">View tender</a>` : ''}${check}${t.readiness ? ` · <a href="${SITE_URL}/readiness.html?${new URLSearchParams({ token: profile.dashboard_token, id: t.notice_id || '' })}">Regulatory checklist${isReadyToBid(t) ? '' : t.readiness.needs_products ? '' : ` (${t.readiness.gaps || 0} gap${t.readiness.gaps === 1 ? '' : 's'})`}</a>` : ''}</div>
     </td></tr>`;
   }).join('');
 
   const html = `<div style="font-family:Arial,sans-serif;max-width:620px;color:#0f172a">
     <p>Hello ${esc(profile.contact_name || profile.company_name)},</p>
-    <p>${n} new public tender${n === 1 ? '' : 's'} matched your profile this week.</p>
+    <p>${n} new public tender${n === 1 ? '' : 's'} matched your profile this week.${nReady ? ` Your regulatory checklist is already complete for ${nReady} of them.` : ''}</p>
     <table style="width:100%;border-collapse:collapse">${rows}</table>
     ${more > 0 ? `<p style="font-size:13px">…and ${more} more on your dashboard.</p>` : ''}
     <p><a href="${dash}" style="background:#0d9488;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none">Open my dashboard</a></p>
@@ -71,7 +74,7 @@ function buildEmail(type, profile, matches) {
   const text = [
     `Hello ${profile.contact_name || profile.company_name},`, '',
     `${n} new public tender${n === 1 ? '' : 's'} matched your profile this week:`, '',
-    ...listed.map((t) => `- ${t.original_title} (${t.country || ''}, deadline ${fmtDate(t.deadline)})\n  ${t.tender_url || ''}`),
+    ...listed.map((t) => `- ${isReadyToBid(t) ? '[READY TO BID] ' : ''}${t.original_title} (${t.country || ''}, deadline ${fmtDate(t.deadline)})\n  ${t.tender_url || ''}`),
     more > 0 ? `...and ${more} more on your dashboard.` : '', '',
     `Your dashboard: ${dash}`, '',
     'Reply "stop" to stop these emails.',
@@ -117,8 +120,13 @@ async function main() {
       continue;
     }
     for (const p of profiles) {
-      const matches = matchTenders(fresh, { ...p, type });
+      let matches = matchTenders(fresh, { ...p, type });
       if (!matches.length || !p.contact_email) { skipped++; continue; }
+      try {
+        attachReadiness(type, await loadOwnerData(type, p), matches);
+        // ready-to-bid tenders first, otherwise keep the match order
+        matches = [...matches.filter(isReadyToBid), ...matches.filter((t) => !isReadyToBid(t))];
+      } catch (e) { /* register not available: plain email */ }
       const mail = buildEmail(type, p, matches);
       if (testMode) {
         console.log(`[test] ${type} ${p.company_name}: ${mail.subject}`);

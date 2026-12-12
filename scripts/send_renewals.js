@@ -29,7 +29,7 @@ const DOC_NAMES = {
   authorised_rep_mandate: 'EU authorised representative mandate', weee_registration: 'Electronic-waste (WEEE) registration',
   battery_registration: 'Battery registration', packaging_registration: 'Packaging registration', other: 'Document',
 };
-const MARKET_NAMES = { CZ: 'Czechia', PL: 'Poland', HU: 'Hungary', RO: 'Romania' };
+const MARKET_NAMES = { CZ: 'Czechia', PL: 'Poland', HU: 'Hungary', RO: 'Romania', GB: 'the United Kingdom' };
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const day = (d) => Date.parse(String(d).slice(0, 10) + 'T00:00:00Z');

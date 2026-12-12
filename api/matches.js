@@ -1,7 +1,7 @@
 const { findProfile } = require('./_supabase');
 const { matchTenders } = require('../shared/match');
 const { loadOwnerData } = require('./_register');
-const { readiness, bestProduct } = require('../shared/readiness');
+const { attachReadiness } = require('../shared/readiness');
 
 // GET /api/matches?token=...
 // Returns the profile behind a private dashboard link and its matching open tenders.
@@ -45,21 +45,7 @@ module.exports = async (req, res) => {
   } catch (e) {
     register = null; // register tables not set up yet: no badges
   }
-  if (register) {
-    for (const t of matches) {
-      const product = type === 'manufacturer' ? bestProduct(register.products, t) : null;
-      const r = readiness({
-        country: t.country, deadline: t.deadline, product,
-        mfrDocs: type === 'manufacturer' ? register.documents : null,
-        distDocs: type === 'distributor' ? register.documents : null,
-        perspective: type,
-      });
-      if (r.covered) {
-        const own = r[type].summary;
-        t.readiness = { market: r.market, status: own.status, gaps: own.gaps, needs_products: type === 'manufacturer' && !product };
-      }
-    }
-  }
+  attachReadiness(type, register, matches);
   return res.status(200).json({
     type,
     profile: {

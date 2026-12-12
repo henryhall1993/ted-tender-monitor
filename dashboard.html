@@ -141,6 +141,11 @@
     font-size: 13px; color: var(--text-2); line-height: 1.6;
     margin-bottom: 12px;
   }
+  .rtb-bar { display:none; gap:8px; align-items:center; margin:0 0 14px; flex-wrap:wrap; }
+  .rtb-btn { font:inherit; font-size:13px; padding:6px 12px; border-radius:999px; border:1px solid #e2e8f0; background:#fff; cursor:pointer; color:#0f172a; }
+  .rtb-btn.on { background:#0d9488; border-color:#0d9488; color:#fff; }
+  .rtb-hint { font-size:12px; color:#94a3b8; }
+  .reg-pill.reg-rtb { background:#0d9488; color:#fff; }
   .reg-pill { display:inline-block; font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }
   .reg-ready { background:#dcfce7; color:#166534; } .reg-gaps { background:#fee2e2; color:#991b1b; }
   .reg-expiring { background:#fef3c7; color:#92400e; } .reg-none { background:#f1f5f9; color:#475569; }
@@ -216,6 +221,7 @@
       <div class="results-count" id="results-count"></div>
     </div>
 
+    <div class="rtb-bar" id="rtb-bar"></div>
     <div id="tender-list"></div>
 
     <div id="no-matches" class="state-box" style="display:none">
@@ -287,12 +293,30 @@ let TOKEN = '';
 function regBadge(t) {
   const r = t.readiness;
   if (!r) return '';
+  if (isReady(t)) return '<span class="reg-pill reg-rtb">Ready to bid</span>';
   if (r.needs_products) return '<span class="reg-pill reg-none">Regulatory: add your products</span>';
   if (r.status === 'ready') return '<span class="reg-pill reg-ready">Regulatory: ready</span>';
   if (r.status === 'expiring') return '<span class="reg-pill reg-expiring">Regulatory: expiring</span>';
   if (r.status === 'specialist') return '<span class="reg-pill reg-gaps">Regulatory: specialist needed</span>';
   return `<span class="reg-pill reg-gaps">Regulatory: ${r.gaps} gap${r.gaps === 1 ? '' : 's'}</span>`;
 }
+// Ready to bid: tenders where the viewer's own regulatory checklist is complete.
+const isReady = (t) => t.readiness && t.readiness.status === 'ready' && !t.readiness.needs_products;
+let ALL_MATCHES = [], RTB_ON = false;
+function renderList(matched) {
+  ALL_MATCHES = matched;
+  const ready = matched.filter(isReady);
+  const covered = matched.filter((t) => t.readiness).length;
+  const bar = document.getElementById('rtb-bar');
+  bar.style.display = covered ? 'flex' : 'none';
+  bar.innerHTML = `<button class="rtb-btn ${RTB_ON ? '' : 'on'}" onclick="setRtb(false)">All matches (${matched.length})</button>
+    <button class="rtb-btn ${RTB_ON ? 'on' : ''}" onclick="setRtb(true)">Ready to bid (${ready.length})</button>
+    <span class="rtb-hint">${ready.length ? 'Your regulatory checklist is complete for these.' : 'Complete your <a href="register.html?token=' + encodeURIComponent(TOKEN) + '">regulatory register</a> to unlock ready-to-bid tenders.'}</span>`;
+  const shown = RTB_ON ? ready : matched;
+  document.getElementById('tender-list').innerHTML = shown.length ? shown.map(renderTender).join('')
+    : '<div class="state-box"><p>No ready-to-bid tenders yet. Open a tender\'s regulatory checklist to see what is missing.</p></div>';
+}
+function setRtb(on) { RTB_ON = on; renderList(ALL_MATCHES); }
 function regLink(t) {
   if (!t.readiness || !TOKEN) return '';
   return `<a class="reg-link" href="readiness.html?${new URLSearchParams({ token: TOKEN, id: t.notice_id || '' })}">Regulatory checklist →</a>`;
@@ -358,7 +382,7 @@ async function init() {
     document.getElementById('results-count').textContent =
       `${matched.length} of ${tenders.length} open tenders`;
     if (matched.length) {
-      document.getElementById('tender-list').innerHTML = matched.map(renderTender).join('');
+      renderList(matched);
     } else {
       document.getElementById('no-matches').style.display = 'block';
     }
